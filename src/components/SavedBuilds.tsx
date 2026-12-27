@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Save, FolderOpen, Trash2, X, Check } from 'lucide-react';
+import { FolderOpen, Trash2 } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { getSpriteUrl, handleSpriteError, getItemSpriteUrl, handleIconError } from '../core/nucleo';
 import { ITEMS_DB } from '../data/items';
@@ -34,6 +34,9 @@ export function BuildDropdown({ onSelect, triggerClassName, dropdownClassName, c
     e.stopPropagation();
     setBuilds(builds.filter(b => b.id !== id));
   };
+
+  // Ya no se pueden guardar Pokémon sueltos: sólo sale si quedan guardados de antes
+  if (builds.length === 0) return null;
 
   return (
     <div className="relative max-sm:static" ref={dropdownRef}>
@@ -81,64 +84,6 @@ export function BuildDropdown({ onSelect, triggerClassName, dropdownClassName, c
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-export function SaveBuildModal({ currentBuild, onClose }: { currentBuild: Omit<SavedBuild, 'id'|'name'>, onClose: () => void }) {
-  const [builds, setBuilds] = useLocalStorage<SavedBuild[]>('ez-champions-saved-builds', []);
-  const [saveName, setSaveName] = useState(`${currentBuild.speciesId.charAt(0).toUpperCase() + currentBuild.speciesId.slice(1)} Build`);
-
-  const handleSave = () => {
-    const baseName = saveName.trim();
-    if (!baseName) return;
-    
-    let finalName = baseName;
-    let counter = 1;
-    
-    while (builds.some(b => b.name === finalName)) {
-      finalName = `${baseName} (${counter})`;
-      counter++;
-    }
-
-    const newBuild: SavedBuild = {
-      ...currentBuild,
-      id: crypto.randomUUID(),
-      name: finalName
-    };
-    setBuilds([...builds, newBuild]);
-    onClose();
-  };
-
-  return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in duration-200" onClick={e => e.stopPropagation()}>
-        <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-800/50">
-          <h3 className="font-bold text-white flex items-center gap-2"><Save size={16} className="text-emerald-400" /> Save Build</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-700"><X size={18} /></button>
-        </div>
-        <div className="p-5 flex flex-col gap-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">Build Name</label>
-            <input 
-              type="text" 
-              value={saveName}
-              onChange={e => setSaveName(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleSave()}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500 transition-colors"
-              placeholder="e.g. Garchomp Scarf"
-              autoFocus
-            />
-          </div>
-          <button 
-            onClick={handleSave}
-            disabled={!saveName.trim()}
-            className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-2 rounded-lg flex justify-center items-center gap-2 transition-colors"
-          >
-            <Check size={16} /> Save Build
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

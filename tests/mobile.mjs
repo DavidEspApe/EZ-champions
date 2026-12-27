@@ -90,9 +90,6 @@ const review = async ([width, height]) => {
       for (const slot of await page.$$('.cursor-pointer.h-16')) if (await slot.boundingBox()) visible.push(slot);
       await visible[member].tap({ offset: { x: 10, y: 40 } });
       await check(tab);
-      await tap('Load');
-      await check(`${tab}-cargar`);
-      await tap('Load');
     }
     await tap('Field', '[role=tab]');
     await check('Field');

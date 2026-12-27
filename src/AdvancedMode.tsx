@@ -1,7 +1,6 @@
-import { BuildDropdown, SaveBuildModal, type SavedBuild } from './components/SavedBuilds';
 import { TeamPanel } from './components/TeamPanel';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Save, Crosshair, Heart, ShieldAlert, Activity, Swords, Search, ChevronDown, Zap, Sun, CloudRain, CloudFog, Snowflake, Leaf, Eye, Cloud, RotateCcw, Users, Sparkles, Package, Download, Upload, FileText, Trash2, Copy, Check } from 'lucide-react';
+import { Crosshair, Heart, ShieldAlert, Activity, Swords, Search, ChevronDown, Zap, Sun, CloudRain, CloudFog, Snowflake, Leaf, Eye, Cloud, RotateCcw, Users, Sparkles, Package, Download, Upload, FileText, Trash2, Copy, Check } from 'lucide-react';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { isMegaForm, autoEquipMegaItem, getTransformData, getSpriteUrl, getItemSpriteUrl, handleIconError } from './core/nucleo';
 export { getSpriteUrl };
@@ -474,7 +473,6 @@ const ShowdownModal = ({ playerState, updateState }: { playerState: PlayerState,
 };
 
 export default function AdvancedMode({ weather, terrain, setWeather, setTerrain }: { weather?: Weather, terrain?: Terrain, setWeather?: (w: Weather) => void, setTerrain?: (t: Terrain) => void }) {
-  const [savingPlayer, setSavingPlayer] = useState<1 | 2 | null>(null);
   const [isDoubles, setIsDoubles] = useLocalStorage('adv-isDoubles', false);
   const [p1, setP1] = useLocalStorage<PlayerState>('adv-p1', createDefaultPlayer('dragapult'));
   const [p2, setP2] = useLocalStorage<PlayerState>('adv-p2', createDefaultPlayer('corviknight'));
@@ -560,42 +558,13 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
   const renderPlayerColumn = (playerNum: 1|2, pState: PlayerState, finalStats: ReturnType<typeof getFinalStats>) => {
     const poke = POKEDEX[pState.speciesId] || POKEDEX['dragapult'];
     const isP1 = playerNum === 1;
-    const loadBuild = (build: SavedBuild) => updateP(playerNum, {
-      ...pState,
-      speciesId: build.speciesId,
-      abilityId: build.abilityId,
-      itemId: isMegaForm(build.speciesId) ? (autoEquipMegaItem(build.speciesId) || build.itemId) : build.itemId,
-      evs: build.evs,
-      nature: build.nature,
-      moves: build.moves.length > 0 ? build.moves : pState.moves
-    });
-
     return (
       <div className="relative h-full w-full z-0">
-        <div className={`absolute top-12 ${isP1 ? '-left-[44px]' : '-right-[44px]'} hidden xl:flex flex-col gap-2 z-0`}>
-          <BuildDropdown 
-            dropdownClassName={`absolute top-0 ${isP1 ? 'right-full mr-2' : 'left-full ml-2'} w-72 max-h-96 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150`}
-            triggerClassName={`flex items-center justify-center font-black text-[11px] w-[50px] h-14 bg-blue-600 hover:bg-blue-500 text-white shadow-md border border-slate-700 transition-colors ${isP1 ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-l-0'}`}
-            onSelect={loadBuild}>
-            LOAD
-          </BuildDropdown>
-          <button 
-            onClick={() => setSavingPlayer(playerNum)} 
-            title="Save Build" 
-            className={`flex items-center justify-center font-black text-[11px] w-[50px] h-14 bg-emerald-600 hover:bg-emerald-500 text-white shadow-md border border-slate-700 transition-colors ${isP1 ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-l-0'}`}
-          >
-            SAVE
-          </button>
-        </div>
       <div className="bg-slate-800 rounded-xl border border-slate-700 p-2 lg:p-4 flex flex-col gap-2 lg:gap-4 shadow-lg h-full min-w-0 relative z-20">
         <div className="flex justify-between items-center border-b border-slate-700 pb-2 flex-wrap gap-2">
             <h3 className={`font-bold text-lg flex items-center gap-2 ${isP1 ? 'text-blue-400' : 'text-rose-400'}`}><Crosshair size={18}/> {isP1 ? 'Pokemon A' : 'Pokemon B'}</h3>
             
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 xl:hidden">
-                <BuildDropdown triggerClassName="px-3 py-2 bg-blue-600/20 text-blue-400 border border-blue-500/50 rounded-lg text-xs font-bold" onSelect={loadBuild}>Load</BuildDropdown>
-                <button onClick={() => setSavingPlayer(playerNum)} className="px-3 py-2 bg-emerald-600/20 text-emerald-400 border border-emerald-500/50 rounded-lg text-xs font-bold">Save</button>
-              </div>
               {/* BOT�N INDIVIDUAL DE RESETEO */}
               <button 
                 onClick={() => updateP(playerNum, createDefaultPlayer(pState.speciesId))} 
@@ -690,12 +659,6 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
             </div>
           ))}
         
-      {savingPlayer && (
-        <SaveBuildModal 
-          currentBuild={savingPlayer === 1 ? p1 : p2}
-          onClose={() => setSavingPlayer(null)}
-        />
-      )}
     </div>
     </div>
     </div>
@@ -885,12 +848,6 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
           <div className="space-y-2"><h4 className="text-sm font-bold text-rose-400 flex items-center gap-2"><Swords size={14}/> Pokemon B attacks A</h4>{damageBars2}</div>
         </div>
       
-      {savingPlayer && (
-        <SaveBuildModal 
-          currentBuild={savingPlayer === 1 ? p1 : p2}
-          onClose={() => setSavingPlayer(null)}
-        />
-      )}
     </div>
           </div>
           

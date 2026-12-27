@@ -44,10 +44,6 @@ export default function GuideModal({ activeTab }: { activeTab: 'speed' | 'advanc
               <h3 className="font-bold text-fuchsia-400 uppercase tracking-wider text-xs border-b border-fuchsia-900/50 pb-1">Speed Mode Mechanics</h3>
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                 <li className="flex gap-3 items-start">
-                  <div className="bg-slate-800 p-1.5 rounded border border-emerald-600 shrink-0 text-emerald-400"><Save size={16}/></div>
-                  <div><strong className="text-white">PC Box:</strong> Use the dropdown menu to load any custom build you previously saved in Advanced Mode.</div>
-                </li>
-                <li className="flex gap-3 items-start">
                   <div className="bg-slate-800 p-1.5 rounded border border-blue-600 shrink-0 text-blue-400"><Activity size={16}/></div>
                   <div><strong className="text-white">Proximity Carousel:</strong> The tier list carousel only displays Pokemon that have a final speed stat within <strong>�20 points</strong> of your selected Pokemon.</div>
                 </li>
@@ -73,7 +69,7 @@ export default function GuideModal({ activeTab }: { activeTab: 'speed' | 'advanc
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                 <li className="flex gap-3 items-start md:col-span-2">
                   <div className="bg-slate-800 p-1.5 rounded border border-emerald-600 shrink-0 text-emerald-400"><Save size={16}/></div>
-                  <div><strong className="text-white">PC Box (Save & Load):</strong> Click the Save icon next to the Pokemon's name to save your custom build. You can load it later using the dropdown menu!</div>
+                  <div><strong className="text-white">Teams (Save & Load):</strong> Add the current Pokemon to Team A or Team B with Add Current. Then you can save the whole team, load it later or import it from Showdown.</div>
                 </li>
                 <li className="flex gap-3 items-start">
                   <div className="bg-slate-800 p-1.5 rounded border border-emerald-600 shrink-0 text-emerald-400"><Activity size={16}/></div>
