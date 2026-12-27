@@ -6,8 +6,6 @@ import { ITEMS_DB } from './data/items';
 import { ABILITIES_DB } from './data/habilidades';
 import type { Weather, Terrain } from './App';
 import { SPEED_THREATS } from './data/builds';
-import { BuildDropdown } from './components/SavedBuilds';
-import type { SavedBuild } from './components/SavedBuilds';
 
 import { 
   TYPE_COLORS, getSpriteUrl, handleSpriteError, handleIconError, getItemSpriteUrl, 
@@ -384,20 +382,6 @@ export default function SpeedMode({ weather, terrain, setWeather, setTerrain }: 
                 <h3 className="font-bold text-lg">Your Pokemon</h3>
               </div>
               <div className="flex items-center gap-2">
-                <BuildDropdown 
-                  onSelect={(build: SavedBuild) => {
-                    setUserSpeciesId(build.speciesId);
-                    setUserAbilityId(build.abilityId);
-                    let finalUserItem = build.itemId;
-                      if (isMegaForm(build.speciesId)) {
-                        const mItem = autoEquipMegaItem(build.speciesId);
-                        if (mItem) finalUserItem = mItem;
-                      }
-                      setUserItemId(finalUserItem);
-                    setUserEvs(build.evs.spe);
-                    setUserNature(build.nature.spe);
-                  }}
-                />
                 <button onClick={resetUserStats} className="px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg border border-slate-700 transition-colors shadow-sm flex items-center gap-2">
                   <RotateCcw size={12} /> Reset
                 </button>
