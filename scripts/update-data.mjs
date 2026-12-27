@@ -30,7 +30,7 @@ const option = name => {
 const download = repo => {
   const dir = mkdtempSync(join(tmpdir(), 'champions-'));
   console.log(`Descargando ${repo}...`);
-  run(`git clone --quiet --depth 1 https://github.com/smogon/${repo} .`, dir);
+  run(`git clone --quiet --depth 1 -c core.autocrlf=false https://github.com/smogon/${repo} .`, dir);
   return dir;
 };
 const commitOf = dir => {
@@ -43,7 +43,7 @@ const calcDir = option('calc') ?? download('damage-calc');
 const calcPackage = join(calcDir, 'calc');
 if (!existsSync(join(calcPackage, 'dist/index.js'))) {
   if (!existsSync(join(calcPackage, 'node_modules'))) run('npm install --ignore-scripts --no-audit --no-fund', calcPackage);
-  run('npx tsc -p .', calcPackage);
+  run('npx tsc -p . --newLine lf', calcPackage);
 }
 const tarball = join(calcPackage, run('npm pack --ignore-scripts --silent', calcPackage).split('\n').pop());
 const calcInfo = commitOf(calcDir);

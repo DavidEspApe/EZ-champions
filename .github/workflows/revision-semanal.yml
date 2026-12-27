@@ -1,0 +1,66 @@
+name: Revisión semanal de Showdown
+
+# Busca cambios en Pokémon Showdown, los prueba y, si los hay, abre una propuesta (pull request).
+# Al aceptarla se publica la web (publicar.yml). Si algo falla, abre un aviso (issue).
+on:
+  schedule:
+    - cron: '0 9 * * 1' # lunes, 11:00 en verano y 10:00 en invierno en España
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency: revision-semanal
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPORT: ${{ github.workspace }}/../informe.txt
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: check
+        run: node scripts/weekly-check.mjs
+
+      - name: Proponer los cambios
+        if: steps.check.outputs.result == 'cambios'
+        env:
+          BRANCH: ${{ steps.check.outputs.branch }}
+        run: |
+          git push --force origin "$BRANCH"
+          {
+            echo "@$GITHUB_REPOSITORY_OWNER Showdown ha cambiado y la página ya está actualizada y probada."
+            echo
+            echo "**Si aceptas (Merge), se publica en ezchampions.com.** Si no quieres, ciérrala."
+            echo; echo '```'; head -c 50000 "$REPORT"; echo; echo '```'
+          } > ../cuerpo.md
+          url=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url')
+          if [ -z "$url" ]; then
+            url=$(gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" --assignee "$GITHUB_REPOSITORY_OWNER" \
+              --title "Datos nuevos de Showdown ($(date +%d/%m/%Y))" --body-file ../cuerpo.md)
+          fi
+          # Las propuestas anteriores sin aceptar quedan incluidas en ésta
+          gh pr list --state open --json number,headRefName \
+            --jq ".[] | select((.headRefName | startswith(\"datos-\")) and .headRefName != \"$BRANCH\") | .number" |
+            while read -r old; do gh pr close "$old" --delete-branch --comment "Sustituida por $url"; done
+
+      - name: Avisar del fallo
+        if: failure()
+        run: |
+          {
+            echo "@$GITHUB_REPOSITORY_OWNER La revisión semanal ha fallado. La web publicada no se ha tocado."
+            echo; echo "Detalles: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo; echo '```'; [ -f "$REPORT" ] && head -c 50000 "$REPORT"; echo; echo '```'
+          } > ../aviso.md
+          gh issue create --assignee "$GITHUB_REPOSITORY_OWNER" --title "La revisión semanal ha fallado ($(date +%d/%m/%Y))" --body-file ../aviso.md

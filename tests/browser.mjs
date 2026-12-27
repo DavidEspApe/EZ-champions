@@ -19,7 +19,7 @@ EVs: 32 HP
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const server = await preview({ root, logLevel: 'error', preview: { port: 4599, open: false } });
-const launch = channel => puppeteer.launch({ channel, headless: true });
+const launch = channel => puppeteer.launch({ channel, headless: true, args: process.env.CI ? ['--no-sandbox'] : [] });
 const browser = await launch('chrome').catch(() => launch('msedge'));
 const failures = [];
 const check = (name, ok, detail = '') => ok || failures.push(`${name}${detail ? `: ${detail}` : ''}`);
