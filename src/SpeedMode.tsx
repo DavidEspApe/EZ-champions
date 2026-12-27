@@ -76,7 +76,7 @@ const RivalCard = memo(({
       <div className="flex flex-col">
         <span className="font-bold text-sm leading-tight text-slate-200 line-clamp-2" title={rival.name}>{rival.name}</span>
         <div className="flex flex-col gap-1.5 mt-3">
-          {rival.rItem.name !== 'None' && (
+          {rival.rItem.id !== 'None' && (
              <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300 bg-slate-900/80 px-2 py-1.5 rounded-lg border border-slate-700/50 truncate">
                <img src={getItemSpriteUrl(rival.rItem.name)} alt="" className="w-4 h-4 object-contain" onError={handleIconError} />
                <span className="truncate">{rival.rItem.name}</span>

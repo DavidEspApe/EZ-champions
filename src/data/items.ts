@@ -1,3 +1,4 @@
+import data from './champions.json';
 import type { PokemonType } from './tipos';
 
 export interface Item {
@@ -17,7 +18,8 @@ export interface Item {
   sprite?: string;
 }
 
-export const ITEMS_DB: Record<string, Item> = {
+// Ids y efectos sobre las estadísticas de los objetos que ya usaba la página (hay equipos guardados con ellos)
+const KNOWN_ITEMS: Record<string, Item> = {
   'None': { id: 'None', name: '(none)' },
 
   'Choice Scarf': { id: 'Choice Scarf', name: 'Choice Scarf', speMod: 1.5 },
@@ -152,7 +154,6 @@ export const ITEMS_DB: Record<string, Item> = {
 
 
   // [AUTO-SCRAPED: 2026-09-12]
-  'golisopodite': { id: 'golisopodite', name: 'Golisopodite', sprite: '/sprites/golisopodite.png?v=2' },
 
 
   // [AUTO-SCRAPED: 2026-09-12]
@@ -221,7 +222,6 @@ export const ITEMS_DB: Record<string, Item> = {
   'scopelens': { id: 'scopelens', name: 'Scope Lens', sprite: '/sprites/scopelens.png?v=2' },
   'ironball': { id: 'ironball', name: 'Iron Ball', speMod: 0.5, sprite: '/sprites/ironball.png?v=2' },
   'heatrock': { id: 'heatrock', name: 'Heat Rock', sprite: '/sprites/heatrock.png?v=2' },
-  'icerock': { id: 'icerock', name: 'Ice Rock', sprite: '/sprites/icerock.png?v=2' },
   'damprock': { id: 'damprock', name: 'Damp Rock', sprite: '/sprites/damprock.png?v=2' },
   'smoothrock': { id: 'smoothrock', name: 'Smooth Rock', sprite: '/sprites/smoothrock.png?v=2' },
   'shedshell': { id: 'shedshell', name: 'Shed Shell', sprite: '/sprites/shedshell.png?v=2' },
@@ -239,3 +239,25 @@ export const ITEMS_DB: Record<string, Item> = {
   'mistyseed': { id: 'mistyseed', name: 'Misty Seed', sprite: '/sprites/mistyseed.png?v=2' },
   'grassyseed': { id: 'grassyseed', name: 'Grassy Seed', sprite: '/sprites/grassyseed.png?v=2' },
 };
+
+// Objetos que cambian la estadística que se muestra
+const STAT_ITEMS: Record<string, Partial<Item>> = {
+  choiceband: { atkMod: 1.5 }, choicespecs: { spaMod: 1.5 }, assaultvest: { spdMod: 1.5 },
+};
+
+const toId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+const knownIds = Object.fromEntries(Object.values(KNOWN_ITEMS).map(item => [toId(item.name), item.id]));
+
+// Objetos legales en la regulación actual
+export const ITEMS_DB: Record<string, Item> = { None: KNOWN_ITEMS['None'] };
+for (const [showdownId, { name }] of Object.entries(data.items)) {
+  const id = knownIds[showdownId] ?? showdownId;
+  ITEMS_DB[id] = { ...KNOWN_ITEMS[id], ...STAT_ITEMS[id], id, name, sprite: `/sprites/${showdownId}.png` };
+}
+// Nombres que la página tenía mal escritos y pueden seguir en equipos guardados
+for (const [old, id] of [['golisopodite', 'golisopite'], ['icerock', 'icyrock']]) {
+  if (ITEMS_DB[id]) Object.defineProperty(ITEMS_DB, old, { value: ITEMS_DB[id], enumerable: false });
+}
+
+// Piedra que necesita cada megaevolución, con el id que usa la página
+export const itemIdFor = (showdownId: string) => knownIds[showdownId] ?? showdownId;

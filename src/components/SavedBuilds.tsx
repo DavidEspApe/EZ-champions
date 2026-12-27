@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Save, FolderOpen, Trash2, X, Check } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { getSpriteUrl, handleSpriteError, getItemSpriteUrl, handleIconError } from '../core/nucleo';
@@ -15,7 +15,7 @@ export interface SavedBuild {
   moves: string[];
 }
 
-export function BuildDropdown({ onSelect }: { onSelect: (build: SavedBuild) => void }) {
+export function BuildDropdown({ onSelect, triggerClassName, dropdownClassName, children }: { onSelect: (build: SavedBuild) => void, triggerClassName?: string, dropdownClassName?: string, children?: React.ReactNode }) {
   const [builds, setBuilds] = useLocalStorage<SavedBuild[]>('ez-champions-saved-builds', []);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -39,14 +39,14 @@ export function BuildDropdown({ onSelect }: { onSelect: (build: SavedBuild) => v
     <div className="relative" ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/50 rounded-lg text-xs font-bold transition-colors shadow-sm"
+        className={triggerClassName || "flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/50 rounded-lg text-xs font-bold transition-colors shadow-sm"}
         title="Load saved builds"
       >
-        <FolderOpen size={14} /> Load ({builds.length})
+        {children || <><FolderOpen size={14} /> Load ({builds.length})</>}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-72 max-h-96 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150">
+        <div className={dropdownClassName || "absolute right-0 top-full mt-2 w-72 max-h-96 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150"}>
           <div className="p-2.5 border-b border-slate-700 bg-slate-900/50 flex items-center justify-between">
             <span className="font-bold text-xs text-white">Saved Pokémon</span>
           </div>
@@ -90,11 +90,21 @@ export function SaveBuildModal({ currentBuild, onClose }: { currentBuild: Omit<S
   const [saveName, setSaveName] = useState(`${currentBuild.speciesId.charAt(0).toUpperCase() + currentBuild.speciesId.slice(1)} Build`);
 
   const handleSave = () => {
-    if (!saveName.trim()) return;
+    const baseName = saveName.trim();
+    if (!baseName) return;
+    
+    let finalName = baseName;
+    let counter = 1;
+    
+    while (builds.some(b => b.name === finalName)) {
+      finalName = `${baseName} (${counter})`;
+      counter++;
+    }
+
     const newBuild: SavedBuild = {
       ...currentBuild,
       id: crypto.randomUUID(),
-      name: saveName.trim()
+      name: finalName
     };
     setBuilds([...builds, newBuild]);
     onClose();

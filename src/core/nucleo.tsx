@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, ChevronDown, Sparkles } from 'lucide-react';
 import { POKEDEX } from '../data/pokedex';
-import { ITEMS_DB } from '../data/items';
+import { ITEMS_DB, itemIdFor } from '../data/items';
 import { ABILITIES_DB } from '../data/habilidades';
 import { MOVES_DB } from '../data/moves';
 import { CHAMPIONS_ROSTER } from '../data/lista-champions';
@@ -15,35 +15,7 @@ export const TYPE_COLORS: Record<string, string> = {
 };
 
 // --- SPRITES Y HELPERS ---
-export const getSpriteUrl = (id: string) => {
-  if (!id) return '';
-  if (id === 'floetteeternalmega') return '/sprites/floetteeternalmega.png';
-  if (POKEDEX[id] && POKEDEX[id].sprite) return POKEDEX[id].sprite;
-
-  const spriteFixes: Record<string, string> = {
-    'rotomwash': 'rotom-wash', 'rotomheat': 'rotom-heat', 'rotommow': 'rotom-mow',
-    'rotomfrost': 'rotom-frost', 'rotomfan': 'rotom-fan', 'basculegionm': 'basculegion',
-    'basculegionf': 'basculegion-f', 'aegislash': 'aegislash', 'aegislashblade': 'aegislash-blade', 
-    'palafinhero': 'palafin-hero', 'megameganium': 'meganium-mega', 'feraligatrmega': 'feraligatr-mega',
-    'typhlosionmega': 'typhlosion-mega', 'dragonitemega': 'dragonite-mega', 'glimmoramega': 'glimmora-mega',
-    'indeedeem': 'indeedee', 'indeedeef': 'indeedee-f',
-    'lycanrocmidnight': 'lycanroc-midnight', 'lycanrocdusk': 'lycanroc-dusk'
-  };
-
-  let cleanId = id.replace('_', '');
-  if (spriteFixes[cleanId]) cleanId = spriteFixes[cleanId];
-  else {
-    if (cleanId.endsWith('alola')) cleanId = cleanId.replace('alola', '-alola');
-    else if (cleanId.endsWith('galar')) cleanId = cleanId.replace('galar', '-galar');
-    else if (cleanId.endsWith('hisui')) cleanId = cleanId.replace('hisui', '-hisui');
-    else if (cleanId.endsWith('paldea')) cleanId = cleanId.replace('paldea', '-paldea');
-    
-    if (cleanId.endsWith('megax')) cleanId = cleanId.replace('megax', '-megax');
-    else if (cleanId.endsWith('megay')) cleanId = cleanId.replace('megay', '-megay');
-    else if (cleanId.endsWith('mega')) cleanId = cleanId.replace('mega', '-mega');
-  }
-  return `https://play.pokemonshowdown.com/sprites/dex/${cleanId}.png`;
-};
+export const getSpriteUrl = (id: string) => POKEDEX[id]?.sprite ?? '';
 
 export const handleSpriteError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
   const target = e.target as HTMLImageElement;
@@ -117,33 +89,10 @@ export const isMegaForm = (speciesId: string) => {
   return speciesId.endsWith('mega') || speciesId.endsWith('megax') || speciesId.endsWith('megay') || speciesId.endsWith('megaz');
 };
 
-export const autoEquipMegaItem = (newSpeciesId: string) => {
-    if (!isMegaForm(newSpeciesId)) return null;
-    const base = newSpeciesId.replace(/megax$|megay$|megaz$|mega$/, '');
-    
-    if (newSpeciesId.endsWith('megax') && (ITEMS_DB[`${base}itex`] || ITEMS_DB[`${base}nitex`])) return ITEMS_DB[`${base}itex`] ? `${base}itex` : `${base}nitex`;
-    if (newSpeciesId.endsWith('megay') && (ITEMS_DB[`${base}itey`] || ITEMS_DB[`${base}nitey`])) return ITEMS_DB[`${base}itey`] ? `${base}itey` : `${base}nitey`;
-    if (newSpeciesId.endsWith('megaz') && (ITEMS_DB[`${base}itez`] || ITEMS_DB[`${base}nitez`])) return ITEMS_DB[`${base}itez`] ? `${base}itez` : `${base}nitez`;
-    if (newSpeciesId.endsWith('mega') && (ITEMS_DB[`${base}ite`] || ITEMS_DB[`${base}nite`])) return ITEMS_DB[`${base}ite`] ? `${base}ite` : `${base}nite`;
-  
-    const possibleItems = Object.keys(ITEMS_DB).filter(k => (k.includes('ite') || k.includes('ita')) && k.startsWith(base.substring(0, 4)));
-    
-    if (newSpeciesId.endsWith('megaz')) {
-       const zItem = possibleItems.find(i => i.endsWith('z'));
-       if (zItem) return zItem;
-    }
-
-    possibleItems.sort((a, b) => {
-      let matchA = 0; while (matchA < a.length && matchA < base.length && a[matchA] === base[matchA]) matchA++;
-      let matchB = 0; while (matchB < b.length && matchB < base.length && b[matchB] === base[matchB]) matchB++;
-      return matchB - matchA;
-    });
-  
-    if (newSpeciesId.endsWith('megax')) return possibleItems.find(i => i.endsWith('x')) || 'None';
-    if (newSpeciesId.endsWith('megay')) return possibleItems.find(i => i.endsWith('y')) || 'None';
-    if (newSpeciesId.endsWith('megaz')) return possibleItems.find(i => i.endsWith('z')) || 'None';
-    return possibleItems[0] || 'None';
-  };
+export const autoEquipMegaItem = (speciesId: string) => {
+  const stone = POKEDEX[speciesId]?.megaStone;
+  return stone ? itemIdFor(stone) : null;
+};
 
 export const getTransformData = (speciesId: string, itemId: string) => {
   if (!speciesId) return null;
@@ -163,29 +112,6 @@ export const getTransformData = (speciesId: string, itemId: string) => {
     if (POKEDEX[`${speciesId}mega`] && itemId === autoEquipMegaItem(`${speciesId}mega`)) return { target: `${speciesId}mega`, label: 'Mega Evolve' };
   }
   return null;
-};
-
-export const pokeRound = (n: number) => Math.floor(n);
-
-export const calculateDamageRolls = (level: number, power: number, attackStat: number, defenseStat: number, mods: any) => {
-  if (power === 0) return Array(16).fill(0);
-  let baseDmg = Math.floor(Math.floor((Math.floor((2 * level) / 5 + 2) * power * attackStat) / defenseStat) / 50) + 2;
-  
-  if (mods.spreadMod && mods.spreadMod !== 1) baseDmg = pokeRound(baseDmg * mods.spreadMod);
-  if (mods.weatherMod && mods.weatherMod !== 1) baseDmg = pokeRound(baseDmg * mods.weatherMod);
-  if (mods.critMod && mods.critMod !== 1) baseDmg = pokeRound(baseDmg * mods.critMod);
-  
-  return Array.from({ length: 16 }, (_, i) => {
-    let d = Math.floor((baseDmg * (85 + i)) / 100);
-    if (mods.stab && mods.stab !== 1) d = pokeRound(d * mods.stab);
-    if (mods.eff && mods.eff !== 1) d = Math.floor(d * mods.eff);
-    if (mods.burnMod && mods.burnMod !== 1) d = Math.floor(d * mods.burnMod);
-    
-    const otherMods = (mods.itemMod || 1) * (mods.defenderItemMod || 1) * (mods.terrainMod || 1) * (mods.screenMod || 1) * (mods.hhMod || 1) * (mods.fgMod || 1) * (mods.atkAbilityMod || 1) * (mods.defAbilityMod || 1) * (mods.protectMod || 1);
-    if (otherMods !== 1) d = pokeRound(d * otherMods);
-    
-    return Math.max(1, d);
-  });
 };
 
 // --- COMPONENTES COMPARTIDOS ---

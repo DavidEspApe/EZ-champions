@@ -99,7 +99,7 @@ export const VGC_BUILDS: VGCBuild[] = [
     moves: ['bravebird', 'bodypress', 'ironhead', 'bulkup']
   },
   {
-    id: 'delphoxmega_off', name: 'Mega Delphox - Offensive', speciesId: 'delphoxmega', itemId: 'delphoxite', abilityId: 'Magic Guard',
+    id: 'delphoxmega_off', name: 'Mega Delphox - Offensive', speciesId: 'delphoxmega', itemId: 'delphoxite', abilityId: 'Levitate',
     defaultEvs: { hp: 1, atk: 0, def: 1, spa: 32, spd: 0, spe: 32 },
     defaultNature: { atk: 0.9, def: 1.0, spa: 1.0, spd: 1.0, spe: 1.1 },
     moves: ['heatwave', 'psychic', 'psyshock', 'dazzlinggleam']
@@ -123,19 +123,19 @@ export const VGC_BUILDS: VGCBuild[] = [
     moves: ['highhorsepower', 'ironhead', 'rockslide', 'earthquake']
   },
   {
-    id: 'excadrillmega_off', name: 'Mega Excadrill - Offensive', speciesId: 'excadrillmega', itemId: 'excadrite', abilityId: 'Sand Rush',
+    id: 'excadrillmega_off', name: 'Mega Excadrill - Offensive', speciesId: 'excadrillmega', itemId: 'excadrite', abilityId: 'Piercing Drill',
     defaultEvs: { hp: 0, atk: 32, def: 2, spa: 0, spd: 0, spe: 32 },
     defaultNature: { atk: 1.0, def: 1.0, spa: 0.9, spd: 1.0, spe: 1.1 }, 
     moves: ['highhorsepower', 'ironhead', 'rockslide', 'earthquake']
   },
   {
-    id: 'floetteeternalmega_off', name: 'Mega Floette - Offensive', speciesId: 'floetteeternalmega', itemId: 'floettite', abilityId: 'Flower Veil',
+    id: 'floetteeternalmega_off', name: 'Mega Floette - Offensive', speciesId: 'floetteeternalmega', itemId: 'floettite', abilityId: 'Fairy Aura',
     defaultEvs: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 },
     defaultNature: { atk: 0.9, def: 1.0, spa: 1.0, spd: 1.0, spe: 1.1 },
     moves: ['moonblast', 'dazzlinggleam', 'lightofruin', 'protect']
   },
   {
-    id: 'floetteeternalmega_cm', name: 'Mega Floette - Calm Mind', speciesId: 'floetteeternalmega', itemId: 'floettite', abilityId: 'Flower Veil',
+    id: 'floetteeternalmega_cm', name: 'Mega Floette - Calm Mind', speciesId: 'floetteeternalmega', itemId: 'floettite', abilityId: 'Fairy Aura',
     defaultEvs: { hp: 26, atk: 0, def: 2, spa: 25, spd: 0, spe: 13 },
     defaultNature: { atk: 0.9, def: 1.0, spa: 1.1, spd: 1.0, spe: 1.0 },
     moves: ['moonblast', 'dazzlinggleam', 'drainingkiss', 'calmmind']
@@ -147,7 +147,7 @@ export const VGC_BUILDS: VGCBuild[] = [
     moves: ['psychic', 'hypervoice', 'dazzlinggleam', 'trickroom']
   },
   {
-    id: 'froslassmega_veil', name: 'Mega Froslass - Aurora Veil', speciesId: 'froslassmega', itemId: 'froslassite', abilityId: 'Magic Guard',
+    id: 'froslassmega_veil', name: 'Mega Froslass - Aurora Veil', speciesId: 'froslassmega', itemId: 'froslassite', abilityId: 'Snow Warning',
     defaultEvs: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 },
     defaultNature: { atk: 0.9, def: 1.0, spa: 1.0, spd: 1.0, spe: 1.1 },
     moves: ['blizzard', 'shadowball', 'thunderbolt', 'auroraveil']
@@ -201,7 +201,7 @@ export const VGC_BUILDS: VGCBuild[] = [
     moves: ['shadowball', 'sludgebomb', 'icywind', 'protect']
   },
   {
-    id: 'glimmoramega_off', name: 'Mega Glimmora - Offensive', speciesId: 'glimmoramega', itemId: 'glimmoranite', abilityId: 'Toxic Debris',
+    id: 'glimmoramega_off', name: 'Mega Glimmora - Offensive', speciesId: 'glimmoramega', itemId: 'glimmoranite', abilityId: 'Adaptability',
     defaultEvs: { hp: 1, atk: 0, def: 0, spa: 32, spd: 1, spe: 32 },
     defaultNature: { atk: 0.9, def: 1.0, spa: 1.0, spd: 1.0, spe: 1.1 },
     moves: ['powergem', 'sludgebomb', 'sludgewave', 'earthpower']
@@ -381,7 +381,7 @@ export const VGC_BUILDS: VGCBuild[] = [
     moves: ['closecombat', 'direclaw', 'fakeout', 'rockslide']
   },
   {
-    id: 'starmiemega_off', name: 'Mega Starmie - Offensive', speciesId: 'starmiemega', itemId: 'starminite', abilityId: 'Protean',
+    id: 'starmiemega_off', name: 'Mega Starmie - Offensive', speciesId: 'starmiemega', itemId: 'starminite', abilityId: 'Huge Power',
     defaultEvs: { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 },
     defaultNature: { atk: 1.0, def: 1.0, spa: 0.9, spd: 1.0, spe: 1.1 },
     moves: ['liquidation', 'zenheadbutt', 'icespinner', 'aquajet']

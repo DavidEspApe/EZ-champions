@@ -1,11 +1,13 @@
 import { BuildDropdown, SaveBuildModal } from './components/SavedBuilds';
+import { TeamPanel } from './components/TeamPanel';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Save, Crosshair, Heart, ShieldAlert, Activity, Swords, Search, ChevronDown, Zap, Sun, CloudRain, CloudFog, Snowflake, Leaf, Eye, Cloud, RotateCcw, Users, Sparkles, Package, Download, Upload, FileText, Trash2, Copy, Check } from 'lucide-react';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { isMegaForm, autoEquipMegaItem, getTransformData } from './core/nucleo';
+import { isMegaForm, autoEquipMegaItem, getTransformData, getSpriteUrl, getItemSpriteUrl, handleIconError } from './core/nucleo';
+export { getSpriteUrl };
 import { POKEDEX } from './data/pokedex';
 import { MOVES_DB } from './data/moves';
-import { getEffectiveness } from './data/tipos';
+import { calculateMove } from './core/damage';
 import { ITEMS_DB } from './data/items';
 import { ABILITIES_DB } from './data/habilidades';
 import type { Weather, Terrain } from './App';
@@ -19,53 +21,13 @@ const TYPE_COLORS: Record<string, string> = {
   Steel: 'bg-[#B7B7CE]', Fairy: 'bg-[#D685AD]',
 };
 
-const getSpriteUrl = (id: string) => {
-  if (!id) return '';
-  if (id === 'floetteeternalmega') return '/sprites/floetteeternalmega.png';
-  if (POKEDEX[id] && POKEDEX[id].sprite) return POKEDEX[id].sprite;
 
-  const spriteFixes: Record<string, string> = {
-    'rotomwash': 'rotom-wash', 'rotomheat': 'rotom-heat', 'rotommow': 'rotom-mow',
-    'rotomfrost': 'rotom-frost', 'rotomfan': 'rotom-fan', 'basculegionm': 'basculegion',
-    'basculegionf': 'basculegion-f', 'aegislash': 'aegislash', 'aegislashblade': 'aegislash-blade', 
-    'palafinhero': 'palafin-hero', 'megameganium': 'meganium-mega', 'feraligatrmega': 'feraligatr-mega',
-    'typhlosionmega': 'typhlosion-mega', 'dragonitemega': 'dragonite-mega', 'glimmoramega': 'glimmora-mega',
-    'lycanrocmidnight': 'lycanroc-midnight', 'lycanrocdusk': 'lycanroc-dusk'
-  };
-
-  let cleanId = id.replace('_', '');
-  if (spriteFixes[cleanId]) cleanId = spriteFixes[cleanId];
-  else {
-    if (cleanId.endsWith('megax')) cleanId = cleanId.replace('megax', '-megax');
-    else if (cleanId.endsWith('megay')) cleanId = cleanId.replace('megay', '-megay');
-    else if (cleanId.endsWith('mega')) cleanId = cleanId.replace('mega', '-mega');
-  }
-  return `https://play.pokemonshowdown.com/sprites/dex/${cleanId}.png`;
-};
-
-const handleSpriteError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+  const handleSpriteError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
   const target = e.target as HTMLImageElement;
   if (target.src.includes('/dex/')) {
     const urlParts = target.src.split('/');
     target.src = `/sprites/${urlParts[urlParts.length - 1]}`;
   } else if (!target.src.includes('0.png')) target.src = 'https://play.pokemonshowdown.com/sprites/0.png';
-};
-
-const handleIconError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-  const target = e.target as HTMLImageElement;
-  if (target.src.includes('play.pokemonshowdown.com')) {
-    const urlParts = target.src.split('/');
-    target.src = `/sprites/${urlParts[urlParts.length - 1]}`;
-  } else if (target.src.includes('/sprites/') && target.src.includes('-')) {
-    target.src = target.src.replace(/-/g, '');
-  } else target.style.display = 'none';
-};
-
-const getItemSpriteUrl = (itemName: string) => {
-  if (!itemName || itemName === 'No Item' || itemName === 'None') return '';
-  let cleanName = itemName.toLowerCase().replace(/'/g, '');
-  cleanName = cleanName.replace(/[^a-z0-9]+/g, '-');
-  return `https://play.pokemonshowdown.com/sprites/itemicons/${cleanName}.png`;
 };
 
 const checkAbility = (abilityIdStr: string, abilityObj: any, enName: string, esName: string) => {
@@ -84,31 +46,8 @@ const getSliderStyle = (val: number, colorRgba: string) => ({
   background: `linear-gradient(to right, ${colorRgba} ${(val / 32) * 100}%, white ${(val / 32) * 100}%)`
 });
 
-const pokeRound = (n: number) => Math.floor(n);
-
-const calculateDamageRolls = (level: number, power: number, attackStat: number, defenseStat: number, mods: any) => {
-  if (power === 0) return Array(16).fill(0);
-  let baseDmg = Math.floor(Math.floor((Math.floor((2 * level) / 5 + 2) * power * attackStat) / defenseStat) / 50) + 2;
-  
-  if (mods.spreadMod && mods.spreadMod !== 1) baseDmg = pokeRound(baseDmg * mods.spreadMod);
-  if (mods.weatherMod && mods.weatherMod !== 1) baseDmg = pokeRound(baseDmg * mods.weatherMod);
-  if (mods.critMod && mods.critMod !== 1) baseDmg = pokeRound(baseDmg * mods.critMod);
-  
-  return Array.from({ length: 16 }, (_, i) => {
-    let d = Math.floor((baseDmg * (85 + i)) / 100);
-    if (mods.stab && mods.stab !== 1) d = pokeRound(d * mods.stab);
-    if (mods.eff && mods.eff !== 1) d = Math.floor(d * mods.eff);
-    if (mods.burnMod && mods.burnMod !== 1) d = Math.floor(d * mods.burnMod);
-    
-    const otherMods = (mods.itemMod || 1) * (mods.defenderItemMod || 1) * (mods.terrainMod || 1) * (mods.screenMod || 1) * (mods.hhMod || 1) * (mods.fgMod || 1) * (mods.atkAbilityMod || 1) * (mods.defAbilityMod || 1) * (mods.protectMod || 1);
-    if (otherMods !== 1) d = pokeRound(d * otherMods);
-    
-    return Math.max(1, d);
-  });
-};
-
-type StatKey = 'atk' | 'def' | 'spa' | 'spd' | 'spe';
-interface PlayerState {
+export type StatKey = 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+export interface PlayerState {
   speciesId: string; abilityId: string; itemId: string; moves: string[]; crits?: boolean[]; hits?: number[]; 
   evs: Record<'hp' | StatKey, number>; nature: Record<StatKey, number>; stages: Record<StatKey, number>;
   isBurned: boolean; isParalyzed: boolean; hasTailwind: boolean; hasReflect: boolean;
@@ -116,7 +55,7 @@ interface PlayerState {
   hasProtect: boolean; 
 }
 
-const createDefaultPlayer = (speciesId: string): PlayerState => ({
+export const createDefaultPlayer = (speciesId: string): PlayerState => ({
   speciesId, abilityId: POKEDEX[speciesId]?.abilities[0] || 'No Ability', itemId: 'None',
   moves: ['', '', '', ''], crits: [false, false, false, false], hits: [0, 0, 0, 0],
   evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
@@ -324,34 +263,91 @@ const EffectToggle = ({ active, onClick, label, colorClass = 'indigo' }: { activ
 };
 
 // --- SHOWDOWN IMPORT / EXPORT LOGIC ---
-const parseShowdown = (text: string): Partial<PlayerState> | null => {
+const NATURES: Record<string, Partial<Record<StatKey, number>>> = {
+  Adamant: { atk: 1.1, spa: 0.9 }, Bold: { def: 1.1, atk: 0.9 }, Brave: { atk: 1.1, spe: 0.9 },
+  Calm: { spd: 1.1, atk: 0.9 }, Careful: { spd: 1.1, spa: 0.9 }, Gentle: { spd: 1.1, def: 0.9 },
+  Impish: { def: 1.1, spa: 0.9 }, Jolly: { spe: 1.1, spa: 0.9 }, Modest: { spa: 1.1, atk: 0.9 },
+  Quiet: { spa: 1.1, spe: 0.9 }, Relaxed: { def: 1.1, spe: 0.9 }, Sassy: { spd: 1.1, spe: 0.9 },
+  Timid: { spe: 1.1, atk: 0.9 }, Naughty: { atk: 1.1, spd: 0.9 }, Lax: { def: 1.1, spd: 0.9 },
+  Naive: { spe: 1.1, spd: 0.9 }, Rash: { spa: 1.1, spd: 0.9 }, Hasty: { spe: 1.1, def: 0.9 },
+  Mild: { spa: 1.1, def: 0.9 }, Lonely: { atk: 1.1, def: 0.9 },
+};
+
+const MAX_STAT_POINTS = 32;
+const MAX_TOTAL_POINTS = 66;
+
+// Especies cuyas formas sólo cambian el aspecto: si no está la forma, vale la base
+const COSMETIC_FORMS = ['alcremie', 'florges', 'furfrou', 'gastrodon', 'maushold', 'polteageist', 'shellos', 'vivillon'];
+
+const cleanKey = (name: string) => name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+
+const findKey = (dict: Record<string, any>, name: string) => {
+  const target = cleanKey(name);
+  if (!target) return null;
+  if (dict[target]) return target;
+  for (const [k, v] of Object.entries(dict)) {
+    if (cleanKey(k) === target || (v.name && cleanKey(v.name) === target)) return k;
+  }
+  return null;
+};
+
+const findSpecies = (name: string) => {
+  const id = cleanKey(name).replace(/^aegislashshield$/, 'aegislash');
+  if (POKEDEX[id]) return POKEDEX[id].id as string;
+  const exact = findKey(POKEDEX, name);
+  if (exact) return exact;
+  const base = name.split('-')[0];
+  return COSMETIC_FORMS.includes(cleanKey(base)) && !/mega/i.test(name) ? findKey(POKEDEX, base) : null;
+};
+
+// Primera línea de un set: "Mote (Especie) (M) @ Objeto"
+const parseHeader = (line: string) => {
+  const at = line.lastIndexOf('@');
+  const item = at >= 0 ? line.slice(at + 1).trim() : '';
+  const name = (at >= 0 ? line.slice(0, at) : line).trim().replace(/\s*\((M|F|N)\)$/i, '');
+  const inParens = name.match(/\(([^()]+)\)$/)?.[1].trim();
+  return { species: inParens || name, item };
+};
+
+// Los EVs clásicos (0-252) se convierten a los puntos de Champions (0-32 por estadística, 66 en total)
+const toStatPoints = (evs: PlayerState['evs']): PlayerState['evs'] => {
+  const isClassic = Object.values(evs).some(v => v > MAX_STAT_POINTS);
+  const result = { ...evs };
+  let left = MAX_TOTAL_POINTS;
+  for (const stat of Object.keys(result) as (keyof PlayerState['evs'])[]) {
+    const points = isClassic ? Math.floor((evs[stat] + 4) / 8) : evs[stat];
+    result[stat] = Math.max(0, Math.min(points, MAX_STAT_POINTS, left));
+    left -= result[stat];
+  }
+  return result;
+};
+
+const natureName = (nature: PlayerState['nature']) => {
+  const stats = Object.keys(nature) as StatKey[];
+  const up = stats.find(k => nature[k] > 1);
+  const down = stats.find(k => nature[k] < 1);
+  if (!up) return '';
+  const names = Object.keys(NATURES).filter(n => NATURES[n][up] === 1.1);
+  return names.find(n => down && NATURES[n][down] === 0.9) || names[0];
+};
+
+export const parsedSpeciesName = (text: string) => parseHeader(text.trim().split('\n')[0]).species;
+
+export const parseShowdown = (text: string): Partial<PlayerState> | null => {
   const lines = text.split('\n').map(l => l.trim()).filter(l => l);
   if (!lines.length) return null;
 
   const result: Partial<PlayerState> = {};
   const firstLine = lines[0];
-  let speciesStr = firstLine;
-  let itemStr = '';
-  if (firstLine.includes('@')) {
-    const parts = firstLine.split('@');
-    speciesStr = parts[0].trim();
-    itemStr = parts[1].trim();
-  }
-  if (speciesStr.includes('(')) speciesStr = speciesStr.split('(')[0].trim();
+  const header = parseHeader(firstLine);
+  const speciesId = findSpecies(header.species);
+  if (!speciesId) return null;
 
-  const findKey = (dict: Record<string, any>, name: string) => {
-    const cleanName = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-    for (const [k, v] of Object.entries(dict)) {
-      if (k.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanName || (v.name && v.name.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanName)) return k;
-    }
-    return null;
-  };
-
-  result.speciesId = findKey(POKEDEX, speciesStr) || 'dragapult';
-  if (itemStr) result.itemId = findKey(ITEMS_DB, itemStr) || 'None';
+  result.speciesId = speciesId;
+  result.itemId = (header.item && findKey(ITEMS_DB, header.item)) || 'None';
 
   // Añadimos la habilidad por defecto del Pokemon al importarlo
-  const importedPoke = POKEDEX[result.speciesId];
+  const importedPoke = POKEDEX[speciesId];
   result.abilityId = importedPoke?.abilities?.[0] || 'No Ability';
 
   result.moves = ['', '', '', ''];
@@ -359,21 +355,12 @@ const parseShowdown = (text: string): Partial<PlayerState> | null => {
   result.nature = { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 };
   let moveIdx = 0;
 
-  const natureMap: Record<string, any> = {
-    'Adamant': { atk: 1.1, spa: 0.9 }, 'Bold': { def: 1.1, atk: 0.9 }, 'Brave': { atk: 1.1, spe: 0.9 },
-    'Calm': { spd: 1.1, atk: 0.9 }, 'Careful': { spd: 1.1, spa: 0.9 }, 'Gentle': { spd: 1.1, def: 0.9 },
-    'Impish': { def: 1.1, spa: 0.9 }, 'Jolly': { spe: 1.1, spa: 0.9 }, 'Modest': { spa: 1.1, atk: 0.9 },
-    'Quiet': { spa: 1.1, spe: 0.9 }, 'Relaxed': { def: 1.1, spe: 0.9 }, 'Sassy': { spd: 1.1, spe: 0.9 },
-    'Timid': { spe: 1.1, atk: 0.9 }, 'Naughty': { atk: 1.1, spd: 0.9 }, 'Lax': { def: 1.1, spd: 0.9 },
-    'Naive': { spe: 1.1, spd: 0.9 }, 'Rash': { spa: 1.1, spd: 0.9 }, 'Hasty': { spe: 1.1, def: 0.9 },
-    'Mild': { spa: 1.1, def: 0.9 }, 'Lonely': { atk: 1.1, def: 0.9 }
-  };
-
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     if (line.startsWith('Ability:')) {
       const abStr = line.replace('Ability:', '').trim();
-      result.abilityId = findKey(ABILITIES_DB, abStr) || abStr.toLowerCase().replace(/[^a-z0-9]/g, ''); 
+      const own = importedPoke?.abilities?.find((a: string) => cleanKey(a) === cleanKey(abStr));
+      result.abilityId = own || findKey(ABILITIES_DB, abStr) || abStr;
     } else if (line.startsWith('EVs:')) {
       const parts = line.replace('EVs:', '').trim().split('/');
       parts.forEach(p => {
@@ -393,7 +380,7 @@ const parseShowdown = (text: string): Partial<PlayerState> | null => {
       });
     } else if (line.endsWith('Nature')) {
       const nat = line.replace('Nature', '').trim();
-      if (natureMap[nat]) result.nature = { atk: 1, def: 1, spa: 1, spd: 1, spe: 1, ...natureMap[nat] };
+      if (NATURES[nat]) result.nature = { atk: 1, def: 1, spa: 1, spd: 1, spe: 1, ...NATURES[nat] };
     } else if (line.startsWith('-')) {
       if (moveIdx < 4) {
         const moveStr = line.replace('-', '').trim();
@@ -402,10 +389,11 @@ const parseShowdown = (text: string): Partial<PlayerState> | null => {
       }
     }
   }
+  result.evs = toStatPoints(result.evs);
   return result;
 };
 
-const exportShowdown = (player: PlayerState): string => {
+export const exportShowdown = (player: PlayerState): string => {
   const pokeName = POKEDEX[player.speciesId]?.name || 'Unknown';
   const itemName = ITEMS_DB[player.itemId]?.name || '';
   
@@ -423,12 +411,7 @@ const exportShowdown = (player: PlayerState): string => {
   if (player.evs.spe > 0) evs.push(`${player.evs.spe} Spe`);
   if (evs.length > 0) str += `EVs: ${evs.join(' / ')}\n`;
   
-  let natureStr = '';
-  if (player.nature.atk > 1) natureStr = player.nature.spa < 1 ? 'Adamant' : player.nature.spe < 1 ? 'Brave' : 'Lonely';
-  else if (player.nature.def > 1) natureStr = player.nature.spa < 1 ? 'Impish' : player.nature.spe < 1 ? 'Relaxed' : 'Bold';
-  else if (player.nature.spa > 1) natureStr = player.nature.atk < 1 ? 'Modest' : player.nature.spe < 1 ? 'Quiet' : 'Mild';
-  else if (player.nature.spd > 1) natureStr = player.nature.spa < 1 ? 'Careful' : player.nature.atk < 1 ? 'Calm' : 'Sassy';
-  else if (player.nature.spe > 1) natureStr = player.nature.spa < 1 ? 'Jolly' : player.nature.atk < 1 ? 'Timid' : 'Naive';
+  const natureStr = natureName(player.nature);
   if (natureStr) str += `${natureStr} Nature\n`;
   
   player.moves.forEach(m => { if (m) str += `- ${MOVES_DB[m]?.name}\n`; });
@@ -456,7 +439,7 @@ const ShowdownModal = ({ playerState, updateState }: { playerState: PlayerState,
       updateState(parsed);
       setIsOpen(false);
     } else {
-      alert("Invalid Showdown Format");
+      alert("Pokemon not recognized. Check the first line of the set.");
     }
   };
 
@@ -495,6 +478,8 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
   const [isDoubles, setIsDoubles] = useLocalStorage('adv-isDoubles', false);
   const [p1, setP1] = useLocalStorage<PlayerState>('adv-p1', createDefaultPlayer('dragapult'));
   const [p2, setP2] = useLocalStorage<PlayerState>('adv-p2', createDefaultPlayer('corviknight'));
+  const [teamA, setTeamA] = useLocalStorage<PlayerState[]>('adv-teamA', []);
+  const [teamB, setTeamB] = useLocalStorage<PlayerState[]>('adv-teamB', []);
 
   const updateP = (playerNum: 1|2, updates: Partial<PlayerState>) => {
     if (playerNum === 1) setP1(prev => ({ ...prev, ...updates }));
@@ -577,29 +562,35 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
     const isP1 = playerNum === 1;
 
     return (
-      <div className="bg-slate-800 rounded-xl border border-slate-700 p-2 lg:p-4 flex flex-col gap-2 lg:gap-4 shadow-lg h-full min-w-0 overflow-hidden">
+      <div className="relative h-full w-full z-0">
+        <div className={`absolute top-12 ${isP1 ? '-left-[44px]' : '-right-[44px]'} flex flex-col gap-2 z-0`}>
+          <BuildDropdown 
+            dropdownClassName={`absolute top-0 ${isP1 ? 'right-full mr-2' : 'left-full ml-2'} w-72 max-h-96 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150`}
+            triggerClassName={`flex items-center justify-center font-black text-[11px] w-[50px] h-14 bg-blue-600 hover:bg-blue-500 text-white shadow-md border border-slate-700 transition-colors ${isP1 ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-l-0'}`}
+            onSelect={(build) => updateP(playerNum, {
+              ...pState,
+              speciesId: build.speciesId,
+              abilityId: build.abilityId,
+              itemId: isMegaForm(build.speciesId) ? (autoEquipMegaItem(build.speciesId) || build.itemId) : build.itemId,
+              evs: build.evs,
+              nature: build.nature,
+              moves: build.moves.length > 0 ? build.moves : pState.moves
+            })}>
+            LOAD
+          </BuildDropdown>
+          <button 
+            onClick={() => setSavingPlayer(playerNum)} 
+            title="Save Build" 
+            className={`flex items-center justify-center font-black text-[11px] w-[50px] h-14 bg-emerald-600 hover:bg-emerald-500 text-white shadow-md border border-slate-700 transition-colors ${isP1 ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-l-0'}`}
+          >
+            SAVE
+          </button>
+        </div>
+      <div className="bg-slate-800 rounded-xl border border-slate-700 p-2 lg:p-4 flex flex-col gap-2 lg:gap-4 shadow-lg h-full min-w-0 relative z-20">
         <div className="flex justify-between items-center border-b border-slate-700 pb-2 flex-wrap gap-2">
             <h3 className={`font-bold text-lg flex items-center gap-2 ${isP1 ? 'text-blue-400' : 'text-rose-400'}`}><Crosshair size={18}/> {isP1 ? 'Pokemon A' : 'Pokemon B'}</h3>
             
             <div className="flex items-center gap-2">
-              <BuildDropdown 
-                onSelect={(build) => updateP(playerNum, {
-                  ...pState,
-                  speciesId: build.speciesId,
-                  abilityId: build.abilityId,
-                  itemId: isMegaForm(build.speciesId) ? (autoEquipMegaItem(build.speciesId) || build.itemId) : build.itemId,
-                  evs: build.evs,
-                  nature: build.nature,
-                  moves: build.moves.length > 0 ? build.moves : pState.moves
-                })}
-              />
-              <button 
-                onClick={() => setSavingPlayer(playerNum)} 
-                title="Save Build" 
-                className="text-emerald-400 hover:text-white hover:bg-emerald-600 px-2 py-1.5 rounded-lg transition-colors bg-slate-900 border border-slate-700 flex items-center justify-center gap-1 shadow-sm"
-              >
-                <Save size={14} />
-              </button>
               {/* BOT�N INDIVIDUAL DE RESETEO */}
               <button 
                 onClick={() => updateP(playerNum, createDefaultPlayer(pState.speciesId))} 
@@ -701,278 +692,37 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
         />
       )}
     </div>
-  </div>
-  );
-};
+    </div>
+    </div>
+    );
+  };
 
-  const renderDamageBars = (attackerNum: 1|2, attackerState: PlayerState, defenderState: PlayerState, attackerStats: any, defenderStats: any) => {
-    const attackerPoke = POKEDEX[attackerState.speciesId] || POKEDEX['dragapult'];
-    const defenderPoke = POKEDEX[defenderState.speciesId] || POKEDEX['corviknight'];
-    const attackerItem = ITEMS_DB[attackerState.itemId] || ITEMS_DB['None'];
-    const defenderItem = ITEMS_DB[defenderState.itemId] || ITEMS_DB['None'];
-    const attackerAbility = ABILITIES_DB[attackerState.abilityId] || ABILITIES_DB['No Ability'];
-    const defenderAbility = ABILITIES_DB[defenderState.abilityId] || ABILITIES_DB['No Ability'];
-
-    const isFairyAuraOnField = checkAbility(p1.abilityId, ABILITIES_DB[p1.abilityId], 'Fairy Aura', 'Aura Feerica') || checkAbility(p2.abilityId, ABILITIES_DB[p2.abilityId], 'Fairy Aura', 'Aura Feerica');
-    const attackerHasMegaSol = checkAbility(attackerState.abilityId, attackerAbility, 'Mega Sol', 'Mega Sol');
-    const activeWeather = attackerHasMegaSol ? 'Sun' : weather;
-
-    return attackerState.moves.map((moveId, idx) => {
+  const renderDamageBars = (attackerNum: 1|2, attackerState: PlayerState, defenderState: PlayerState) =>
+    attackerState.moves.map((moveId, idx) => {
       const move = moveId ? MOVES_DB[moveId] : null;
       if (!move) return <div key={idx} className="rounded-lg border border-dashed border-slate-700 bg-slate-800/30 flex items-center justify-center p-4 text-slate-500 text-[10px]">Empty</div>;
 
-      const isCrit = attackerState.crits ? attackerState.crits[idx] : false;
-      let finalAtkStat = move.category === 'Physical' ? attackerStats.atk : attackerStats.spa;
-      let finalDefStat = move.category === 'Physical' ? defenderStats.def : defenderStats.spd;
-      
-      if (move.overrideOffensiveStat === 'def') finalAtkStat = attackerStats.def;
-      else if (move.useTargetAttack) finalAtkStat = defenderStats.atk;
-      
-      if (move.overrideDefensiveStat === 'def') finalDefStat = defenderStats.def;
+      const result = calculateMove(attackerState, defenderState, idx, { weather, terrain, isDoubles });
+      const { min, max, hp, minHits, maxHits, isImmune, isProtected, isPartiallyProtected } = result;
+      const isCrit = attackerState.crits?.[idx] ?? false;
+      const isStatus = move.category === 'Status';
+      const hasDamage = max > 0;
 
-      // MEGA SOL BYPASS 
-      if (attackerHasMegaSol) {
-        if ((move.category === 'Physical' || move.overrideDefensiveStat === 'def') && weather === 'Snow' && defenderPoke.types.includes('Ice')) {
-          let baseD = calcStat(defenderPoke.baseStats.def, defenderState.evs.def, defenderState.nature.def);
-          baseD = Math.floor(baseD * (defenderItem.defMod||1) * (defenderAbility.defMod||1) * getStageMod(defenderState.stages.def));
-          if (checkAbility(defenderState.abilityId, defenderAbility, 'Marvel Scale', 'Escama Especial') && (defenderState.isBurned || defenderState.isParalyzed)) baseD = Math.floor(baseD * 1.5);
-          finalDefStat = baseD;
-        } else if (move.category === 'Special' && move.overrideDefensiveStat !== 'def' && weather === 'Sand' && defenderPoke.types.includes('Rock')) {
-          let baseS = calcStat(defenderPoke.baseStats.spd, defenderState.evs.spd, defenderState.nature.spd);
-          baseS = Math.floor(baseS * (defenderItem.spdMod||1) * (defenderAbility.spdMod||1) * getStageMod(defenderState.stages.spd));
-          finalDefStat = baseS;
-        }
-      }
+      const minPct = Math.min((min / hp) * 100, 100);
+      const maxPct = Math.min((max / hp) * 100, 100);
+      const displayMin = Math.floor((min / hp) * 1000) / 10;
+      const displayMax = Math.floor((max / hp) * 1000) / 10;
 
-      if (isCrit) {
-        const atkStage = move.overrideOffensiveStat === 'def' ? attackerState.stages.def : (move.useTargetAttack ? defenderState.stages.atk : (move.category === 'Physical' ? attackerState.stages.atk : attackerState.stages.spa));
-        const defStage = (move.category === 'Physical' || move.overrideDefensiveStat === 'def') ? defenderState.stages.def : defenderState.stages.spd;
-        if (atkStage < 0) finalAtkStat = Math.floor(finalAtkStat / getStageMod(atkStage));
-        if (defStage > 0) finalDefStat = Math.floor(finalDefStat / getStageMod(defStage));
-      }
+      let koText = '3HKO or more';
+      if (isStatus) koText = 'Status Move';
+      else if (isProtected) koText = 'Blocked by Protect';
+      else if (isImmune) koText = `Immune (${result.defenderAbility || 'x0'})`;
+      else if (min >= hp) koText = 'Guaranteed OHKO';
+      else if (max >= hp) koText = `Possible OHKO${minHits !== maxHits ? ` (${maxHits} hits)` : ''}`;
+      else if (min * 2 >= hp) koText = 'Guaranteed 2HKO';
+      else if (max * 2 >= hp) koText = 'Possible 2HKO';
 
-      // --- PROTECT LOGIC ---
-      let isProtected = false;
-      let protectMod = 1;
-      let isPartiallyProtected = false;
-      
-      if (defenderState.hasProtect && move.category !== 'Status') {
-        const hasUnseenFist = checkAbility(attackerState.abilityId, attackerAbility, 'Unseen Fist', 'Puño Invisible');
-        const hasPiercingDrill = checkAbility(attackerState.abilityId, attackerAbility, 'Piercing Drill', 'Taladro Perforador');
-        
-        if ((hasUnseenFist || hasPiercingDrill) && move.flags?.includes('contact')) {
-          protectMod = 0.25;
-          isPartiallyProtected = true;
-        } else {
-          isProtected = true;
-        }
-      }
-
-      // --- MULTIHIT ---
-      let minHits = 1; let maxHits = 1; let isMulti = false;
-      let availableHits: number[] = [];
-
-      if (move.flags?.includes('multihit')) {
-        isMulti = true;
-        if (checkAbility(attackerState.abilityId, attackerAbility, 'Skill Link', 'Encadenar')) {
-          availableHits = [5];
-        } else {
-          if (['doublekick', 'doublehit', 'dualwingbeat', 'dragondarts', 'bonemerang', 'geargrind', 'dualchop', 'twinbeam'].includes(move.id)) availableHits = [2];
-          else if (['surgingstrikes', 'tripleaxel', 'triplekick'].includes(move.id)) availableHits = [3];
-          else if (move.id === 'populationbomb') availableHits = [1,2,3,4,5,6,7,8,9,10];
-          else availableHits = [2, 3, 4, 5];
-        }
-      } else if (checkAbility(attackerState.abilityId, attackerAbility, 'Parental Bond', 'Amor Filial')) {
-        availableHits = [1.25];
-        isMulti = true;
-      }
-
-      if (availableHits.length > 0) {
-        const selectedHits = attackerState.hits?.[idx] || 0;
-        if (selectedHits > 0 && availableHits.includes(selectedHits)) {
-          minHits = selectedHits; maxHits = selectedHits;
-        } else {
-          minHits = availableHits[0]; maxHits = availableHits[availableHits.length - 1];
-        }
-      }
-
-      // --- PESO DINÁMICO ---
-      const getWeight = (poke: any, state: any, ability: any, item: any) => {
-        let w = poke.weightkg || 50;
-        if (checkAbility(state.abilityId, ability, 'Heavy Metal', 'Metal Pesado')) w *= 2;
-        if (checkAbility(state.abilityId, ability, 'Light Metal', 'Metal Liviano')) w *= 0.5;
-        if (item.id === 'Float Stone' || item.name === 'Piedra Pómez') w *= 0.5;
-        return w;
-      };
-
-      const attackerWeight = getWeight(attackerPoke, attackerState, attackerAbility, attackerItem);
-      const defenderWeight = getWeight(defenderPoke, defenderState, defenderAbility, defenderItem);
-      
-      let dynamicPower = move.power;
-      let moveType = move.type;
-
-      // WEATHER BALL LOGIC
-      if (move.id === 'weatherball') {
-        if (activeWeather === 'Sun') { moveType = 'Fire'; dynamicPower = 100; }
-        else if (activeWeather === 'Rain') { moveType = 'Water'; dynamicPower = 100; }
-        else if (activeWeather === 'Sand') { moveType = 'Rock'; dynamicPower = 100; }
-        else if (activeWeather === 'Snow') { moveType = 'Ice'; dynamicPower = 100; }
-      }
-
-      if (move.id === 'heavyslam' || move.id === 'heatcrash') {
-        const r = defenderWeight / attackerWeight;
-        dynamicPower = r <= 0.2 ? 120 : r <= 0.25 ? 100 : r <= 0.33 ? 80 : r <= 0.5 ? 60 : 40;
-      }
-      if (move.id === 'lowkick' || move.id === 'grassknot') {
-        const w = defenderWeight;
-        dynamicPower = w >= 200 ? 120 : w >= 100 ? 100 : w >= 50 ? 80 : w >= 25 ? 60 : w >= 10 ? 40 : 20;
-      }
-      
-      // ACROBATICS LOGIC
-      if (move.id === 'acrobatics') {
-        if (!attackerState.itemId || attackerState.itemId === 'None' || attackerState.itemId === 'No Item') {
-          dynamicPower *= 2;
-        }
-      }
-
-      // --- CAMBIO DE TIPO ---
-      let typeAbilityMod = 1;
-      if (moveType === 'Normal') {
-        if (checkAbility(attackerState.abilityId, attackerAbility, 'Pixilate', 'Piel Feerica')) { moveType = 'Fairy'; typeAbilityMod = 1.3; }
-        else if (checkAbility(attackerState.abilityId, attackerAbility, 'Aerilate', 'Piel Celeste')) { moveType = 'Flying'; typeAbilityMod = 1.3; }
-        else if (checkAbility(attackerState.abilityId, attackerAbility, 'Refrigerate', 'Piel Helada')) { moveType = 'Ice'; typeAbilityMod = 1.3; }
-        else if (checkAbility(attackerState.abilityId, attackerAbility, 'Dragonize', 'Dragonize')) { moveType = 'Dragon'; typeAbilityMod = 1.2; }
-      }
-      if (move.flags?.includes('sound') && checkAbility(attackerState.abilityId, attackerAbility, 'Liquid Voice', 'Voz Liquida')) moveType = 'Water';
-      
-      let stab = (attackerPoke.types.includes(moveType) || checkAbility(attackerState.abilityId, attackerAbility, 'Protean', 'Mutatipo')) ? 1.5 : 1;
-      if (stab > 1 && checkAbility(attackerState.abilityId, attackerAbility, 'Adaptability', 'Adaptable')) stab = 2;
-
-      let eff = getEffectiveness(moveType, defenderPoke.types);
-      if (move.isFreezeDry && defenderPoke.types.includes('Water')) eff *= 4;
-
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Scrappy', 'Intrepido') && (moveType === 'Normal' || moveType === 'Fighting')) {
-        eff = getEffectiveness(moveType, defenderPoke.types.filter((t: string) => t !== 'Ghost'));
-      }
-
-      if (moveType === 'Ground' && (checkAbility(defenderState.abilityId, defenderAbility, 'Levitate', 'Levitacion') || checkAbility(defenderState.abilityId, defenderAbility, 'Earth Eater', 'Geofagia'))) eff = 0;
-      if (moveType === 'Water' && (checkAbility(defenderState.abilityId, defenderAbility, 'Water Absorb', 'Absorbe Agua') || checkAbility(defenderState.abilityId, defenderAbility, 'Storm Drain', 'Colector'))) eff = 0;
-      if (moveType === 'Electric' && (checkAbility(defenderState.abilityId, defenderAbility, 'Volt Absorb', 'Absorbe Elec') || checkAbility(defenderState.abilityId, defenderAbility, 'Motor Drive', 'Electromotor') || checkAbility(defenderState.abilityId, defenderAbility, 'Lightning Rod', 'Pararrayos'))) eff = 0;
-      if (moveType === 'Fire' && checkAbility(defenderState.abilityId, defenderAbility, 'Flash Fire', 'Absorbe Fuego')) eff = 0;
-      if (moveType === 'Grass' && checkAbility(defenderState.abilityId, defenderAbility, 'Sap Sipper', 'Herbivoro')) eff = 0;
-      if (move.flags?.includes('sound') && checkAbility(defenderState.abilityId, defenderAbility, 'Soundproof', 'Insonorizar')) eff = 0;
-      if (move.flags?.includes('bullet') && checkAbility(defenderState.abilityId, defenderAbility, 'Bulletproof', 'Antibalas')) eff = 0;
-
-      if (isProtected) eff = 0;
-
-      let atkAbilityMod = 1;
-      if (move.category === 'Physical' && checkAbility(attackerState.abilityId, attackerAbility, 'Huge Power', 'Potencia')) atkAbilityMod *= 2;
-      if (move.category === 'Physical' && checkAbility(attackerState.abilityId, attackerAbility, 'Pure Power', 'Energia Pura')) atkAbilityMod *= 2;
-      if (move.category === 'Physical' && checkAbility(attackerState.abilityId, attackerAbility, 'Guts', 'Agallas') && attackerState.isBurned) atkAbilityMod *= 1.5;
-      if (move.category === 'Special' && checkAbility(attackerState.abilityId, attackerAbility, 'Solar Power', 'Poder Solar') && activeWeather === 'Sun') atkAbilityMod *= 1.5;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Sand Force', 'Poder Arena') && weather === 'Sand' && ['Rock', 'Ground', 'Steel'].includes(moveType)) atkAbilityMod *= 1.3;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Tough Claws', 'Garra Dura') && move.flags?.includes('contact')) atkAbilityMod *= 1.33;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Iron Fist', 'Puno Ferreo') && move.flags?.includes('punch')) atkAbilityMod *= 1.2;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Reckless', 'Audaz') && move.flags?.includes('recoil')) atkAbilityMod *= 1.2;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Sharpness', 'Cortante') && move.flags?.includes('slicing')) atkAbilityMod *= 1.5;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Mega Launcher', 'Megadisparador') && move.flags?.includes('pulse')) atkAbilityMod *= 1.5;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Strong Jaw', 'Mandibula Fuerte') && move.flags?.includes('bite')) atkAbilityMod *= 1.5;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Technician', 'Experto') && dynamicPower <= 60) atkAbilityMod *= 1.5;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Water Bubble', 'Pompa') && moveType === 'Water') atkAbilityMod *= 2;
-      if (checkAbility(attackerState.abilityId, attackerAbility, 'Sheer Force', 'Potencia Bruta') && move.flags?.includes('secondary')) atkAbilityMod *= 1.3;
-      
-      if (moveType === 'Fairy' && isFairyAuraOnField) atkAbilityMod *= 1.333;
-      atkAbilityMod *= typeAbilityMod;
-
-      let defAbilityMod = 1;
-      if (checkAbility(defenderState.abilityId, defenderAbility, 'Thick Fat', 'Sebo') && ['Fire', 'Ice'].includes(moveType)) defAbilityMod *= 0.5;
-      if (checkAbility(defenderState.abilityId, defenderAbility, 'Fur Coat', 'Pelaje Recio') && move.category === 'Physical') defAbilityMod *= 0.5;
-      if (checkAbility(defenderState.abilityId, defenderAbility, 'Water Bubble', 'Pompa') && moveType === 'Fire') defAbilityMod *= 0.5;
-      if (checkAbility(defenderState.abilityId, defenderAbility, 'Aura Guard', 'Aura Protectora')) {
-          const isRemote = checkAbility(attackerState.abilityId, attackerAbility, 'Long Reach', 'Remoto');
-          const hasPads = attackerItem && attackerItem.name === 'Protective Pads';
-          if (move.flags?.includes('contact') && !isRemote && !hasPads) {
-            defAbilityMod *= 0.5;
-          }
-        }
-        if (checkAbility(defenderState.abilityId, defenderAbility, 'Fluffy', 'Peluche')) {
-        if (move.flags?.includes('contact')) defAbilityMod *= 0.5;
-        if (moveType === 'Fire') defAbilityMod *= 2;
-      }
-      if (checkAbility(defenderState.abilityId, defenderAbility, 'Multiscale', 'Compensacion')) defAbilityMod *= 0.5;
-      if (checkAbility(defenderState.abilityId, defenderAbility, 'Solid Rock', 'Roca Solida') && eff > 1) defAbilityMod *= 0.75;
-      if (checkAbility(defenderState.abilityId, defenderAbility, 'Filter', 'Filtro') && eff > 1) defAbilityMod *= 0.75;
-
-      let itemBoostToPower = 1;
-      let itemMod = attackerItem.damageMod || 1;
-      const isLightBallAttacker = attackerItem && attackerItem.name ? attackerItem.name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === 'lightball' : false;
-      if (isLightBallAttacker) itemMod = 1;
-
-      if (attackerItem.expertBelt && eff > 1) itemMod = 1.2;
-      if (attackerItem.boostType === moveType && attackerItem.boostMod) {
-         itemBoostToPower = attackerItem.boostMod;
-         itemMod = 1;
-      } 
-      let defenderItemMod = 1;
-      if (defenderItem.resistType === moveType && eff > 1) defenderItemMod = defenderItem.resistMod || 0.5; 
-
-      let weatherMod = 1;
-      if (activeWeather === 'Sun') { if (moveType === 'Fire') weatherMod = 1.5; if (moveType === 'Water') weatherMod = 0.5; } 
-      else if (activeWeather === 'Rain') { if (moveType === 'Water') weatherMod = 1.5; if (moveType === 'Fire') weatherMod = 0.5; }
-
-      let terrainMod = 1; 
-      const isAttackerGrounded = !attackerPoke.types.includes('Flying') && !checkAbility(attackerState.abilityId, attackerAbility, 'Levitate', 'Levitacion') && attackerItem.id !== 'airballoon';
-      const isDefenderGrounded = !defenderPoke.types.includes('Flying') && !checkAbility(defenderState.abilityId, defenderAbility, 'Levitate', 'Levitacion') && defenderItem.id !== 'airballoon';
-
-      if (terrain === 'Electric' && isAttackerGrounded && moveType === 'Electric') terrainMod *= 1.3;
-      if (terrain === 'Grassy' && isAttackerGrounded && moveType === 'Grass') terrainMod *= 1.3;
-      if (terrain === 'Psychic' && isAttackerGrounded && moveType === 'Psychic') terrainMod *= 1.3;
-      
-      if (terrain === 'Grassy' && isDefenderGrounded && ['earthquake', 'bulldoze', 'magnitude'].includes(move.id)) terrainMod *= 0.5;
-      if (terrain === 'Misty' && isDefenderGrounded && moveType === 'Dragon') terrainMod *= 0.5;
-
-      const burnMod = (attackerState.isBurned && move.category === 'Physical' && !attackerPoke.types.includes('Fire') && !checkAbility(attackerState.abilityId, attackerAbility, 'Guts', 'Agallas')) ? 0.5 : 1;
-      const spreadMod = (isDoubles && move.isSpread) ? 0.75 : 1;
-      
-      const screenActive = (move.category === 'Physical' && (defenderState.hasReflect || defenderState.hasAuroraVeil)) || (move.category === 'Special' && (defenderState.hasLightScreen || defenderState.hasAuroraVeil));
-      let screenMod = 1;
-      if (screenActive && !isCrit && !checkAbility(attackerState.abilityId, attackerAbility, 'Infiltrator', 'Allanamiento')) screenMod = isDoubles ? 0.66 : 0.5;
-
-      const hhMod = attackerState.hasHelpingHand ? 1.5 : 1; 
-      const fgMod = defenderState.hasFriendGuard ? 0.75 : 1; 
-      const critMod = isCrit ? (checkAbility(attackerState.abilityId, attackerAbility, 'Sniper', 'Francotirador') ? 2.25 : 1.5) : 1;
-
-      let finalMovePower = dynamicPower;
-      if (itemBoostToPower !== 1) finalMovePower = pokeRound(finalMovePower * itemBoostToPower);
-
-      const modsObj = { stab, eff, itemMod, defenderItemMod, weatherMod, terrainMod, burnMod, spreadMod, screenMod, hhMod, fgMod, critMod, atkAbilityMod, defAbilityMod, protectMod };
-      const rolls = calculateDamageRolls(50, finalMovePower, finalAtkStat, finalDefStat, modsObj);
-
-      const minDamage = rolls[0] * minHits; 
-      const maxDamage = rolls[15] * maxHits;
-
-      const rawMinPct = finalMovePower === 0 || eff === 0 ? 0 : (minDamage / defenderStats.hp) * 100;
-      const rawMaxPct = finalMovePower === 0 || eff === 0 ? 0 : (maxDamage / defenderStats.hp) * 100;
-
-      const displayMin = Number((Math.floor(rawMinPct * 10) / 10).toFixed(1));
-      const displayMax = Number((Math.floor(rawMaxPct * 10) / 10).toFixed(1));
-
-      const minPct = Math.min(rawMinPct, 100);
-      const maxPct = Math.min(rawMaxPct, 100);
-
-      const isImmune = eff === 0 && !isProtected; 
-      let koText = '';
-      
-      if (isProtected) koText = 'Blocked by Protect';
-      else if (isImmune) koText = `Immune (${defenderAbility.name || 'x0'})`;
-      else if (finalMovePower === 0) koText = 'Status Move';
-      else if (minDamage >= defenderStats.hp) koText = 'Guaranteed OHKO';
-      else if (maxDamage >= defenderStats.hp) koText = `Possible OHKO${minHits !== maxHits ? ` (${maxHits} hits)` : ''}`;
-      else if (minDamage * 2 >= defenderStats.hp) koText = 'Guaranteed 2HKO';
-      else if (maxDamage * 2 >= defenderStats.hp) koText = 'Possible 2HKO';
-      else koText = '3HKO or more';
-
-      const isDeadly = maxPct >= 100 && !isProtected && !isImmune;
+      const isDeadly = max >= hp && hasDamage;
 
       return (
         <div key={idx} className={`relative overflow-hidden rounded-lg border p-2 transition-all ${isProtected || isImmune ? 'bg-slate-800/50 border-slate-700/50 opacity-60' : isDeadly ? 'bg-rose-900/10 border-rose-700/50' : 'bg-slate-800 border-slate-700'}`}>
@@ -981,28 +731,27 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
               
               {/* LAYOUT DE TIPO - NOMBRE - POTENCIA - CATEGORÍA */}
               <div className="flex items-center gap-1.5 mb-1.5">
-                <img src={`/sprites/${moveType.toLowerCase()}.png`} alt={moveType} className="h-4 object-contain shrink-0" onError={(e) => (e.currentTarget.style.display = 'none')} title={moveType} />
+                <img src={`/sprites/${result.type.toLowerCase()}.png`} alt={result.type} className="h-4 object-contain shrink-0" onError={(e) => (e.currentTarget.style.display = 'none')} title={result.type} />
                 <h4 className="font-bold text-sm text-white truncate max-w-[120px]">{move.name}</h4>
                 <span className="text-[10px] font-mono text-slate-400 font-bold bg-slate-900/50 px-1.5 py-0.5 rounded border border-slate-700/50 shrink-0" title="Base Power">
-                  {finalMovePower > 0 ? finalMovePower : '-'}
+                  {result.power > 0 ? result.power : '-'}
                 </span>
                 <img src={`/sprites/${move.category.toLowerCase()}.png`} alt={move.category} className="h-4 object-contain shrink-0" onError={(e) => (e.currentTarget.style.display = 'none')} title={move.category} />
               </div>
               
               <div className="flex flex-wrap gap-1">
-                {atkAbilityMod > 1 && <span className="text-[9px] bg-rose-900/50 text-rose-300 px-1 rounded">Abil Atk x{atkAbilityMod.toFixed(2)}</span>}
-                {defAbilityMod < 1 && <span className="text-[9px] bg-emerald-900/50 text-emerald-300 px-1 rounded">Abil Def x{defAbilityMod.toFixed(2)}</span>}
-                {isMulti && !isProtected && <span className="text-[9px] bg-purple-900/50 text-purple-300 px-1 rounded font-bold tracking-wider">Hits: {minHits === maxHits ? maxHits : `${minHits}-${maxHits}`}</span>}
-                {isCrit && !isProtected && checkAbility(attackerState.abilityId, attackerAbility, 'Sniper', 'Francotirador') && <span className="text-[9px] bg-rose-900/50 text-rose-300 px-1 rounded font-bold">Sniper x2.25</span>}
-                {isCrit && !isProtected && !checkAbility(attackerState.abilityId, attackerAbility, 'Sniper', 'Francotirador') && <span className="text-[10px] bg-rose-900/50 text-rose-300 px-1 rounded font-bold">Crit x1.5</span>}
+                {hasDamage && result.attackerAbility && <span className="text-[9px] bg-rose-900/50 text-rose-300 px-1 rounded">{result.attackerAbility}</span>}
+                {hasDamage && result.defenderAbility && <span className="text-[9px] bg-emerald-900/50 text-emerald-300 px-1 rounded">{result.defenderAbility}</span>}
+                {hasDamage && maxHits > 1 && <span className="text-[9px] bg-purple-900/50 text-purple-300 px-1 rounded font-bold tracking-wider">Hits: {minHits === maxHits ? maxHits : `${minHits}-${maxHits}`}</span>}
+                {hasDamage && isCrit && <span className="text-[9px] bg-rose-900/50 text-rose-300 px-1 rounded font-bold">Crit</span>}
                 {isPartiallyProtected && <span className="text-[9px] bg-emerald-900/50 text-emerald-300 px-1 rounded font-bold tracking-wider border border-emerald-500/50">Protect Bypass (25%)</span>}
               </div>
-              <p className={`text-[10px] font-bold mt-1 ${isProtected || isImmune ? 'text-slate-500' : maxDamage >= defenderStats.hp ? 'text-rose-400' : 'text-yellow-400'}`}>{koText}</p>
+              <p className={`text-[10px] font-bold mt-1 ${isProtected || isImmune ? 'text-slate-500' : isDeadly ? 'text-rose-400' : 'text-yellow-400'}`}>{koText}</p>
             </div>
             
             <div className="text-right flex flex-col items-end gap-1.5 shrink-0 pl-2">
               <div className="flex gap-1">
-                {availableHits.length > 1 && !isImmune && !isProtected && finalMovePower > 0 && (
+                {result.hits.length > 1 && hasDamage && (
                   <select 
                     value={attackerState.hits?.[idx] || 0} 
                     onChange={(e) => {
@@ -1014,19 +763,19 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
                     title="Choose number of hits"
                   >
                     <option value={0}>Auto</option>
-                    {availableHits.map(h => <option key={h} value={h}>{h} Hits</option>)}
+                    {result.hits.map(h => <option key={h} value={h}>{h} Hits</option>)}
                   </select>
                 )}
-                {!isImmune && !isProtected && finalMovePower > 0 && (
+                {hasDamage && (
                   <button onClick={() => { const nc = attackerState.crits ? [...attackerState.crits] : [false, false, false, false]; nc[idx] = !nc[idx]; updateSingleP(attackerNum, 'crits', nc); }} className={`text-[9px] px-1.5 py-0.5 rounded font-black uppercase transition-colors border ${isCrit ? 'bg-rose-600/30 border-rose-500 text-rose-400' : 'bg-slate-800 border-slate-600 text-slate-500 hover:bg-slate-700'}`}>Crit</button>
                 )}
               </div>
               <span className={`text-sm font-black tracking-tight ${isProtected || isImmune ? 'text-slate-500' : isDeadly ? 'text-rose-400' : 'text-slate-200'}`}>
-                {finalMovePower === 0 || isImmune || isProtected ? '0%' : `${displayMin}% - ${displayMax}%`}
+                {!hasDamage ? '0%' : `${displayMin}% - ${displayMax}%`}
               </span>
             </div>
           </div>
-          {!isImmune && !isProtected && finalMovePower > 0 && (
+          {hasDamage && (
             <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden relative z-10 shadow-inner">
               <div className={`absolute left-0 top-0 h-full transition-all duration-700 rounded-full ${isDeadly ? 'bg-rose-500/40' : 'bg-yellow-500/40'}`} style={{ width: `${maxPct}%` }} />
               <div className={`absolute left-0 top-0 h-full transition-all duration-700 rounded-full ${isDeadly ? 'bg-rose-500' : 'bg-yellow-500'}`} style={{ width: `${minPct}%` }} />
@@ -1035,15 +784,22 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
         </div>
       );
     });
-  };
 
-    const p1Col = useMemo(() => renderPlayerColumn(1, p1, p1Stats), [p1, p1Stats, isDoubles, weather, terrain]);
+  const p1Col = useMemo(() => renderPlayerColumn(1, p1, p1Stats), [p1, p1Stats, isDoubles, weather, terrain]);
   const p2Col = useMemo(() => renderPlayerColumn(2, p2, p2Stats), [p2, p2Stats, isDoubles, weather, terrain]);
-  const damageBars = useMemo(() => renderDamageBars(1, p1, p2, p1Stats, p2Stats), [p1, p2, p1Stats, p2Stats, isDoubles, weather, terrain]);
-  const damageBars2 = useMemo(() => renderDamageBars(2, p2, p1, p2Stats, p1Stats), [p1, p2, p1Stats, p2Stats, isDoubles, weather, terrain]);
+  const damageBars = useMemo(() => renderDamageBars(1, p1, p2), [p1, p2, isDoubles, weather, terrain]);
+  const damageBars2 = useMemo(() => renderDamageBars(2, p2, p1), [p1, p2, isDoubles, weather, terrain]);
 
   return (
-      <div className="max-w-7xl mx-auto px-1 sm:px-4 py-4 space-y-6 overflow-x-hidden">
+      <div className="w-full max-w-[2500px] mx-auto px-2 sm:px-4 lg:px-6 py-4 space-y-6">
+        <div className="flex flex-col 2xl:flex-row gap-4 xl:gap-8 w-full items-start justify-between">
+          
+          <div className="w-full 2xl:w-[180px] shrink-0 flex 2xl:flex-col gap-4 2xl:sticky 2xl:top-4 h-fit 2xl:h-fit z-30">
+            <TeamPanel title="TEAM A" team={teamA} setTeam={setTeamA} onSelectPokemon={p => updateP(1, p)} currentPlayer={p1} side="left" />
+            <div className="2xl:hidden flex-1"><TeamPanel title="TEAM B" team={teamB} setTeam={setTeamB} onSelectPokemon={p => updateP(2, p)} currentPlayer={p2} side="right" /></div>
+          </div>
+          
+          <div className="flex-1 w-full max-w-[1280px] mx-auto space-y-6 px-4 sm:px-12 2xl:px-14">
       <div className="w-full pb-4">
         <div className="grid grid-cols-[1fr_180px_1fr] lg:grid-cols-[1fr_200px_1fr] gap-2 min-w-[850px] xl:min-w-0 w-full">
         <div className="flex gap-3">
@@ -1114,6 +870,12 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
         />
       )}
     </div>
-  </div>
+          </div>
+          
+          <div className="hidden 2xl:block w-[180px] shrink-0 sticky top-4 h-fit z-30">
+            <TeamPanel title="TEAM B" team={teamB} setTeam={setTeamB} onSelectPokemon={p => updateP(2, p)} currentPlayer={p2} side="right" />
+          </div>
+        </div>
+      </div>
   );
 }
