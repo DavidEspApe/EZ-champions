@@ -36,7 +36,7 @@ export function BuildDropdown({ onSelect, triggerClassName, dropdownClassName, c
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative max-sm:static" ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className={triggerClassName || "flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/50 rounded-lg text-xs font-bold transition-colors shadow-sm"}
@@ -46,7 +46,7 @@ export function BuildDropdown({ onSelect, triggerClassName, dropdownClassName, c
       </button>
 
       {isOpen && (
-        <div className={dropdownClassName || "absolute right-0 top-full mt-2 w-72 max-h-96 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150"}>
+        <div className={dropdownClassName || "absolute right-0 top-full mt-2 max-sm:inset-x-2 max-sm:top-24 max-sm:mt-0 max-sm:w-auto w-72 max-h-96 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150"}>
           <div className="p-2.5 border-b border-slate-700 bg-slate-900/50 flex items-center justify-between">
             <span className="font-bold text-xs text-white">Saved Pokémon</span>
           </div>
@@ -70,7 +70,7 @@ export function BuildDropdown({ onSelect, triggerClassName, dropdownClassName, c
                     </div>
                     <button 
                       onClick={(e) => handleDelete(build.id, e)} 
-                      className="text-slate-500 hover:text-rose-500 p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="text-slate-500 hover:text-rose-500 p-1 pointer-coarse:p-2.5 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                     >
                       <Trash2 size={14} />
                     </button>

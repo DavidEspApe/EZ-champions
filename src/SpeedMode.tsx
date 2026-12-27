@@ -57,7 +57,7 @@ const RivalCard = memo(({
   return (
     <div 
       onClick={onClick}
-      className={`shrink-0 w-72 p-5 rounded-xl border ${bgColor} ${isSelected ? 'ring-2 ring-rose-500 ring-offset-2 ring-offset-slate-950 scale-105' : 'transition-transform hover:-translate-y-1'} cursor-pointer flex flex-col gap-4 shadow-md`}
+      className={`shrink-0 w-60 p-4 lg:w-72 lg:p-5 rounded-xl border ${bgColor} ${isSelected ? 'ring-2 ring-rose-500 ring-offset-2 ring-offset-slate-950 scale-105' : 'transition-transform hover:-translate-y-1'} cursor-pointer flex flex-col gap-4 shadow-md`}
     >
       <div className="flex justify-between items-start gap-4">
         <div className="w-16 h-16 flex shrink-0 items-center justify-center relative">
@@ -377,7 +377,7 @@ export default function SpeedMode({ weather, terrain, setWeather, setTerrain }: 
         
         <div className={`grid grid-cols-1 ${selectedRivalId ? 'lg:grid-cols-2' : ''} gap-6 items-stretch w-full ${!selectedRivalId ? 'max-w-xl mx-auto' : ''}`}>
           
-          <div className="bg-slate-800 rounded-xl border border-slate-700 p-5 shadow-lg flex flex-col w-full h-full">
+          <div className="bg-slate-800 rounded-xl border border-slate-700 p-3 lg:p-5 shadow-lg flex flex-col w-full h-full relative">
             <div className="flex items-center justify-between mb-4 border-b border-slate-700 pb-2 flex-wrap gap-2">
               <div className="flex items-center gap-2 text-blue-400">
                 <Crosshair size={20} />
@@ -405,14 +405,14 @@ export default function SpeedMode({ weather, terrain, setWeather, setTerrain }: 
             </div>
             
             <div className="flex-1 flex flex-col space-y-4">
-              <div className="flex flex-col xl:flex-row items-center xl:items-start gap-4 w-full">
+              <div className="flex items-center lg:flex-col xl:flex-row xl:items-start gap-4 w-full">
                 <div className="flex flex-col items-center gap-1.5 shrink-0">
                   <div className="w-20 h-20 flex items-center justify-center relative">
                     <img src={getSpriteUrl(userSpeciesId)} alt={userPokemon.name} className="max-h-20 object-contain" onError={handleSpriteError} />
                   </div>
                   <div className="flex gap-1">{userPokemon.types.map(t => <span key={t} className={`${TYPE_COLORS[t]} text-white text-[8px] font-black px-1 rounded uppercase border border-black/10`}>{t.substring(0,3)}</span>)}</div>
                 </div>
-                <div className="flex-1 w-full">
+                <div className="flex-1 min-w-0 w-full">
                   <PokemonSelector selectedId={userSpeciesId} onSelect={handleSpeciesChange} />
                   {transformData && (
                     <button 

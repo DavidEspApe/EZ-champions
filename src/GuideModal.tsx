@@ -8,7 +8,7 @@ export default function GuideModal({ activeTab }: { activeTab: 'speed' | 'advanc
     return (
       <button 
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-4 right-4 bg-blue-600 hover:bg-blue-500 text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:scale-110 transition-transform z-50 border-2 border-blue-400/30"
+        className="absolute top-3 right-3 w-10 h-10 lg:fixed lg:top-auto lg:bottom-4 lg:right-4 lg:w-12 lg:h-12 bg-blue-600 hover:bg-blue-500 text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 transition-transform z-[60] lg:z-50 border-2 border-blue-400/30"
         title="App Guide"
       >
         <HelpCircle size={24} />

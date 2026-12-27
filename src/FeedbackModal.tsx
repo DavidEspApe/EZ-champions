@@ -71,7 +71,7 @@ export default function FeedbackModal({ isOpen, onClose }: { isOpen: boolean, on
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="bg-slate-950 border border-slate-700 rounded-2xl w-full max-w-md flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-slate-950 border border-slate-700 rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col shadow-2xl overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
         <div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900">

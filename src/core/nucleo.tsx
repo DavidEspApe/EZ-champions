@@ -137,9 +137,9 @@ export const EvInput = ({ value, onChange }: { value: number, onChange: (v: numb
 
 export const NatureSelect = ({ value, onChange }: { value: number, onChange: (v: number) => void }) => (
   <div className="flex items-center bg-slate-800 rounded border border-slate-600 overflow-hidden shrink-0">
-    <button onClick={() => onChange(1.1)} className={`w-6 py-0.5 text-[10px] font-black transition-colors ${value > 1.0 ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`} title="Beneficial Nature (+10%)">+</button>
-    <button onClick={() => onChange(1.0)} className={`w-6 py-0.5 text-[10px] font-black transition-colors border-l border-r border-slate-700 ${value === 1.0 ? 'bg-slate-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`} title="Neutral Nature">...</button>
-    <button onClick={() => onChange(0.9)} className={`w-6 py-0.5 text-[10px] font-black transition-colors ${value < 1.0 ? 'bg-rose-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`} title="Hindering Nature (-10%)">-</button>
+    <button onClick={() => onChange(1.1)} className={`w-10 h-9 lg:w-6 lg:h-auto lg:py-0.5 text-[10px] font-black transition-colors ${value > 1.0 ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`} title="Beneficial Nature (+10%)">+</button>
+    <button onClick={() => onChange(1.0)} className={`w-10 h-9 lg:w-6 lg:h-auto lg:py-0.5 text-[10px] font-black transition-colors border-l border-r border-slate-700 ${value === 1.0 ? 'bg-slate-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`} title="Neutral Nature">...</button>
+    <button onClick={() => onChange(0.9)} className={`w-10 h-9 lg:w-6 lg:h-auto lg:py-0.5 text-[10px] font-black transition-colors ${value < 1.0 ? 'bg-rose-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`} title="Hindering Nature (-10%)">-</button>
   </div>
 );
 

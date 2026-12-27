@@ -1,4 +1,4 @@
-import { BuildDropdown, SaveBuildModal } from './components/SavedBuilds';
+import { BuildDropdown, SaveBuildModal, type SavedBuild } from './components/SavedBuilds';
 import { TeamPanel } from './components/TeamPanel';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Save, Crosshair, Heart, ShieldAlert, Activity, Swords, Search, ChevronDown, Zap, Sun, CloudRain, CloudFog, Snowflake, Leaf, Eye, Cloud, RotateCcw, Users, Sparkles, Package, Download, Upload, FileText, Trash2, Copy, Check } from 'lucide-react';
@@ -215,7 +215,7 @@ const EvInput = React.memo(({ value, onChange }: { value: number, onChange: (v: 
     const parsed = parseInt(e.target.value, 10);
     if (!isNaN(parsed)) onChange(Math.min(32, Math.max(0, parsed)));
   };
-  return <input type="number" min="0" max="32" value={val} onChange={handleChange} onBlur={() => {let p=parseInt(val,10); if(isNaN(p)||p<0)p=0; if(p>32)p=32; setVal(p.toString()); onChange(p);}} className="w-8 text-[10px] text-center font-bold bg-slate-800 border border-slate-600 rounded text-white focus:border-blue-400 focus:bg-slate-700 outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />;
+  return <input type="number" min="0" max="32" value={val} onChange={handleChange} onBlur={() => {let p=parseInt(val,10); if(isNaN(p)||p<0)p=0; if(p>32)p=32; setVal(p.toString()); onChange(p);}} className="w-11 h-9 lg:w-8 lg:h-auto text-[10px] text-center font-bold bg-slate-800 border border-slate-600 rounded text-white focus:border-blue-400 focus:bg-slate-700 outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />;
 }, (prev, next) => prev.value === next.value);
 
 // --- COMPONENTE: BOTONES DE NATURALEZA ---
@@ -223,21 +223,21 @@ const NatureSelect = ({ value, onChange }: { value: number, onChange: (v: number
   <div className="flex items-center bg-slate-800 rounded border border-slate-600 overflow-hidden shrink-0">
     <button 
       onClick={() => onChange(1.1)} 
-      className={`w-6 py-0.5 text-[10px] font-black transition-colors ${value > 1.0 ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`}
+      className={`w-7 min-[360px]:w-8 h-8 lg:w-6 lg:h-auto lg:py-0.5 text-[10px] font-black transition-colors ${value > 1.0 ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`}
       title="Beneficial Nature (+10%)"
     >
       +
     </button>
     <button 
       onClick={() => onChange(1.0)} 
-      className={`w-6 py-0.5 text-[10px] font-black transition-colors border-l border-r border-slate-700 ${value === 1.0 ? 'bg-slate-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`}
+      className={`w-7 min-[360px]:w-8 h-8 lg:w-6 lg:h-auto lg:py-0.5 text-[10px] font-black transition-colors border-l border-r border-slate-700 ${value === 1.0 ? 'bg-slate-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`}
       title="Neutral Nature"
     >
       ...
     </button>
     <button 
       onClick={() => onChange(0.9)} 
-      className={`w-6 py-0.5 text-[10px] font-black transition-colors ${value < 1.0 ? 'bg-rose-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`}
+      className={`w-7 min-[360px]:w-8 h-8 lg:w-6 lg:h-auto lg:py-0.5 text-[10px] font-black transition-colors ${value < 1.0 ? 'bg-rose-600 text-white' : 'text-slate-400 hover:bg-slate-700'}`}
       title="Hindering Nature (-10%)"
     >
       -
@@ -247,9 +247,9 @@ const NatureSelect = ({ value, onChange }: { value: number, onChange: (v: number
 
 const StageSelect = ({ value, onChange }: { value: number, onChange: (v: number) => void }) => (
   <div className="flex items-center bg-slate-800 rounded border border-slate-600 text-xs text-white overflow-hidden shrink-0">
-    <button onClick={() => onChange(Math.max(-6, value - 1))} className="px-1.5 py-0.5 bg-slate-700 hover:bg-slate-600">-</button>
+    <button onClick={() => onChange(Math.max(-6, value - 1))} className="w-7 min-[360px]:w-8 h-8 lg:w-auto lg:h-auto lg:px-1.5 lg:py-0.5 bg-slate-700 hover:bg-slate-600">-</button>
     <span className="w-5 text-center font-bold text-[10px]">{value > 0 ? `+${value}` : value}</span>
-    <button onClick={() => onChange(Math.min(6, value + 1))} className="px-1.5 py-0.5 bg-slate-700 hover:bg-slate-600">+</button>
+    <button onClick={() => onChange(Math.min(6, value + 1))} className="w-7 min-[360px]:w-8 h-8 lg:w-auto lg:h-auto lg:px-1.5 lg:py-0.5 bg-slate-700 hover:bg-slate-600">+</button>
   </div>
 );
 
@@ -259,7 +259,7 @@ const EffectToggle = ({ active, onClick, label, colorClass = 'indigo' }: { activ
     yellow: 'bg-yellow-600/30 border-yellow-500 text-yellow-300', cyan: 'bg-cyan-600/30 border-cyan-500 text-cyan-300',
     fuchsia: 'bg-fuchsia-600/30 border-fuchsia-500 text-fuchsia-300', emerald: 'bg-emerald-600/30 border-emerald-500 text-emerald-300',
   }[colorClass] || 'bg-indigo-600/30 border-indigo-500 text-indigo-300';
-  return <button onClick={onClick} className={`px-1 py-1 rounded text-[9px] font-bold text-center transition-colors border uppercase ${active ? activeClasses : 'bg-slate-800 border-slate-600 text-slate-400 hover:bg-slate-700'}`}>{label}</button>;
+  return <button onClick={onClick} className={`px-1 py-2.5 lg:py-1 rounded text-[11px] lg:text-[9px] font-bold text-center transition-colors border uppercase ${active ? activeClasses : 'bg-slate-800 border-slate-600 text-slate-400 hover:bg-slate-700'}`}>{label}</button>;
 };
 
 // --- SHOWDOWN IMPORT / EXPORT LOGIC ---
@@ -560,22 +560,23 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
   const renderPlayerColumn = (playerNum: 1|2, pState: PlayerState, finalStats: ReturnType<typeof getFinalStats>) => {
     const poke = POKEDEX[pState.speciesId] || POKEDEX['dragapult'];
     const isP1 = playerNum === 1;
+    const loadBuild = (build: SavedBuild) => updateP(playerNum, {
+      ...pState,
+      speciesId: build.speciesId,
+      abilityId: build.abilityId,
+      itemId: isMegaForm(build.speciesId) ? (autoEquipMegaItem(build.speciesId) || build.itemId) : build.itemId,
+      evs: build.evs,
+      nature: build.nature,
+      moves: build.moves.length > 0 ? build.moves : pState.moves
+    });
 
     return (
       <div className="relative h-full w-full z-0">
-        <div className={`absolute top-12 ${isP1 ? '-left-[44px]' : '-right-[44px]'} flex flex-col gap-2 z-0`}>
+        <div className={`absolute top-12 ${isP1 ? '-left-[44px]' : '-right-[44px]'} hidden xl:flex flex-col gap-2 z-0`}>
           <BuildDropdown 
             dropdownClassName={`absolute top-0 ${isP1 ? 'right-full mr-2' : 'left-full ml-2'} w-72 max-h-96 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150`}
             triggerClassName={`flex items-center justify-center font-black text-[11px] w-[50px] h-14 bg-blue-600 hover:bg-blue-500 text-white shadow-md border border-slate-700 transition-colors ${isP1 ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-l-0'}`}
-            onSelect={(build) => updateP(playerNum, {
-              ...pState,
-              speciesId: build.speciesId,
-              abilityId: build.abilityId,
-              itemId: isMegaForm(build.speciesId) ? (autoEquipMegaItem(build.speciesId) || build.itemId) : build.itemId,
-              evs: build.evs,
-              nature: build.nature,
-              moves: build.moves.length > 0 ? build.moves : pState.moves
-            })}>
+            onSelect={loadBuild}>
             LOAD
           </BuildDropdown>
           <button 
@@ -591,18 +592,22 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
             <h3 className={`font-bold text-lg flex items-center gap-2 ${isP1 ? 'text-blue-400' : 'text-rose-400'}`}><Crosshair size={18}/> {isP1 ? 'Pokemon A' : 'Pokemon B'}</h3>
             
             <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 xl:hidden">
+                <BuildDropdown triggerClassName="px-3 py-2 bg-blue-600/20 text-blue-400 border border-blue-500/50 rounded-lg text-xs font-bold" onSelect={loadBuild}>Load</BuildDropdown>
+                <button onClick={() => setSavingPlayer(playerNum)} className="px-3 py-2 bg-emerald-600/20 text-emerald-400 border border-emerald-500/50 rounded-lg text-xs font-bold">Save</button>
+              </div>
               {/* BOT�N INDIVIDUAL DE RESETEO */}
               <button 
                 onClick={() => updateP(playerNum, createDefaultPlayer(pState.speciesId))} 
                 title="Reset Pokemon" 
-                className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 hover:text-white hover:bg-rose-600 transition-colors shadow-sm"
+                className="p-2.5 lg:p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 hover:text-white hover:bg-rose-600 transition-colors shadow-sm"
               >
                 <RotateCcw size={14}/>
               </button>
             </div>
           </div>
         
-        <div className="flex flex-col md:flex-row items-center md:items-start gap-3 w-full">
+        <div className="flex items-start gap-3 w-full">
           <div className="flex flex-col items-center gap-1.5 shrink-0">
             <div className="w-16 h-16 flex items-center justify-center bg-slate-900/80 rounded-lg border border-slate-700 shadow-inner overflow-hidden relative">
               <img src={getSpriteUrl(poke.id)} alt={poke.name} className="max-h-12 object-contain" onError={handleSpriteError} />
@@ -610,7 +615,7 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
             <div className="flex gap-1">{poke.types.map((t: string) => <span key={t} className={`${TYPE_COLORS[t]} text-white text-[8px] font-black px-1 rounded uppercase border border-black/10`}>{t.substring(0,3)}</span>)}</div>
           </div>
           
-          <div className="flex-1 space-y-2 w-full">
+          <div className="flex-1 min-w-0 space-y-2 w-full">
             <PokemonSelector 
             selectedId={pState.speciesId} 
             onSelect={(id) => { 
@@ -666,21 +671,21 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
         
         
           <div className="space-y-1 w-full max-w-full pb-2">
-          <div className="bg-slate-900 p-1 sm:p-2 rounded-lg border border-slate-700 flex items-center justify-between gap-1 min-w-0">
+          <div className="bg-slate-900 p-1 sm:p-2 rounded-lg border border-slate-700 flex max-lg:flex-wrap items-center justify-between gap-x-1.5 gap-y-1 lg:gap-1 min-w-0">
             <span className="text-[10px] sm:text-xs font-bold text-emerald-400 w-10 sm:w-12 shrink-0"><Heart size={12} className="inline mr-0.5 sm:mr-1"/>HP</span>
             <div className="shrink-0 invisible pointer-events-none"><StageSelect value={0} onChange={() => {}} /></div>
             <div className="shrink-0 invisible pointer-events-none"><NatureSelect value={1} onChange={() => {}} /></div>
-            <input type="range" min="0" max="32" value={pState.evs.hp} onChange={(e) => updateNested(playerNum, 'evs', 'hp', Number(e.target.value))} className="w-10 sm:w-12 accent-emerald-500 rounded-full h-1.5 appearance-none cursor-pointer shrink-0" style={getSliderStyle(pState.evs.hp, 'rgba(16, 185, 129, 0.4)')} />
-            <div className="shrink-0"><EvInput value={pState.evs.hp} onChange={(v) => updateNested(playerNum, 'evs', 'hp', v)} /></div>
+            <input type="range" min="0" max="32" value={pState.evs.hp} onChange={(e) => updateNested(playerNum, 'evs', 'hp', Number(e.target.value))} className="max-lg:order-2 max-lg:grow max-lg:basis-[70%] lg:w-12 accent-emerald-500 rounded-full h-1.5 appearance-none cursor-pointer shrink-0" style={getSliderStyle(pState.evs.hp, 'rgba(16, 185, 129, 0.4)')} />
+            <div className="shrink-0 max-lg:order-3"><EvInput value={pState.evs.hp} onChange={(v) => updateNested(playerNum, 'evs', 'hp', v)} /></div>
             <span className="text-xs sm:text-sm font-mono text-white font-bold w-7 sm:w-8 text-right flex items-center gap-1 justify-end shrink-0">{finalStats.hp}</span>
           </div>
           {[ { key: 'atk', label: 'Atk', color: 'text-rose-400', icon: Swords, accent: 'accent-rose-500', rgba: 'rgba(244, 63, 94, 0.4)' }, { key: 'def', label: 'Def', color: 'text-orange-400', icon: ShieldAlert, accent: 'accent-orange-500', rgba: 'rgba(249, 115, 22, 0.4)' }, { key: 'spa', label: 'SpA', color: 'text-purple-400', icon: Swords, accent: 'accent-purple-500', rgba: 'rgba(168, 85, 247, 0.4)' }, { key: 'spd', label: 'SpD', color: 'text-indigo-400', icon: ShieldAlert, accent: 'accent-indigo-500', rgba: 'rgba(99, 102, 241, 0.4)' }, { key: 'spe', label: 'Spe', color: 'text-blue-400', icon: Zap, accent: 'accent-blue-500', rgba: 'rgba(59, 130, 246, 0.4)' } ].map(stat => (
-            <div key={stat.key} className="bg-slate-900 p-1 sm:p-2 rounded-lg border border-slate-700 flex items-center justify-between gap-1 min-w-0">
+            <div key={stat.key} className="bg-slate-900 p-1 sm:p-2 rounded-lg border border-slate-700 flex max-lg:flex-wrap items-center justify-between gap-x-1.5 gap-y-1 lg:gap-1 min-w-0">
               <span className={`text-[10px] sm:text-xs font-bold ${stat.color} w-10 sm:w-12 shrink-0`}><stat.icon size={12} className="inline mr-0.5 sm:mr-1"/>{stat.label}</span>
               <div className="shrink-0"><StageSelect value={pState.stages[stat.key as StatKey]} onChange={(v) => updateNested(playerNum, 'stages', stat.key as StatKey, v)} /></div>
               <div className="shrink-0"><NatureSelect value={pState.nature[stat.key as StatKey]} onChange={(v) => handleNatureChange(playerNum, pState, stat.key as StatKey, v)} /></div>
-              <input type="range" min="0" max="32" value={pState.evs[stat.key as StatKey]} onChange={(e) => updateNested(playerNum, 'evs', stat.key as StatKey, Number(e.target.value))} className={`w-10 sm:w-12 ${stat.accent} rounded-full h-1.5 appearance-none cursor-pointer shrink-0`} style={getSliderStyle(pState.evs[stat.key as StatKey], stat.rgba)} />
-              <div className="shrink-0"><EvInput value={pState.evs[stat.key as StatKey]} onChange={(v) => updateNested(playerNum, 'evs', stat.key as StatKey, v)} /></div>
+              <input type="range" min="0" max="32" value={pState.evs[stat.key as StatKey]} onChange={(e) => updateNested(playerNum, 'evs', stat.key as StatKey, Number(e.target.value))} className={`max-lg:order-2 max-lg:grow max-lg:basis-[70%] lg:w-12 ${stat.accent} rounded-full h-1.5 appearance-none cursor-pointer shrink-0`} style={getSliderStyle(pState.evs[stat.key as StatKey], stat.rgba)} />
+              <div className="shrink-0 max-lg:order-3"><EvInput value={pState.evs[stat.key as StatKey]} onChange={(v) => updateNested(playerNum, 'evs', stat.key as StatKey, v)} /></div>
               <span className="text-xs sm:text-sm font-mono text-white font-bold w-7 sm:w-8 text-right flex items-center gap-1 justify-end shrink-0">{finalStats[stat.key as StatKey]}</span>
             </div>
           ))}
@@ -732,7 +737,7 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
               {/* LAYOUT DE TIPO - NOMBRE - POTENCIA - CATEGORÍA */}
               <div className="flex items-center gap-1.5 mb-1.5">
                 <img src={`/sprites/${result.type.toLowerCase()}.png`} alt={result.type} className="h-4 object-contain shrink-0" onError={(e) => (e.currentTarget.style.display = 'none')} title={result.type} />
-                <h4 className="font-bold text-sm text-white truncate max-w-[120px]">{move.name}</h4>
+                <h4 className="font-bold text-sm text-white truncate max-w-[150px] lg:max-w-[120px]">{move.name}</h4>
                 <span className="text-[10px] font-mono text-slate-400 font-bold bg-slate-900/50 px-1.5 py-0.5 rounded border border-slate-700/50 shrink-0" title="Base Power">
                   {result.power > 0 ? result.power : '-'}
                 </span>
@@ -767,7 +772,7 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
                   </select>
                 )}
                 {hasDamage && (
-                  <button onClick={() => { const nc = attackerState.crits ? [...attackerState.crits] : [false, false, false, false]; nc[idx] = !nc[idx]; updateSingleP(attackerNum, 'crits', nc); }} className={`text-[9px] px-1.5 py-0.5 rounded font-black uppercase transition-colors border ${isCrit ? 'bg-rose-600/30 border-rose-500 text-rose-400' : 'bg-slate-800 border-slate-600 text-slate-500 hover:bg-slate-700'}`}>Crit</button>
+                  <button onClick={() => { const nc = attackerState.crits ? [...attackerState.crits] : [false, false, false, false]; nc[idx] = !nc[idx]; updateSingleP(attackerNum, 'crits', nc); }} className={`text-[11px] px-3 py-1.5 lg:text-[9px] lg:px-1.5 lg:py-0.5 rounded font-black uppercase transition-colors border ${isCrit ? 'bg-rose-600/30 border-rose-500 text-rose-400' : 'bg-slate-800 border-slate-600 text-slate-500 hover:bg-slate-700'}`}>Crit</button>
                 )}
               </div>
               <span className={`text-sm font-black tracking-tight ${isProtected || isImmune ? 'text-slate-500' : isDeadly ? 'text-rose-400' : 'text-slate-200'}`}>
@@ -785,41 +790,58 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
       );
     });
 
+  // En móvil y tableta se ve una sola parte cada vez
+  const [mobileTab, setMobileTab] = useState<'a' | 'b' | 'field' | 'damage'>('a');
+  const onlyIn = (tab: typeof mobileTab) => (mobileTab === tab ? '' : 'max-lg:hidden');
+
   const p1Col = useMemo(() => renderPlayerColumn(1, p1, p1Stats), [p1, p1Stats, isDoubles, weather, terrain]);
   const p2Col = useMemo(() => renderPlayerColumn(2, p2, p2Stats), [p2, p2Stats, isDoubles, weather, terrain]);
   const damageBars = useMemo(() => renderDamageBars(1, p1, p2), [p1, p2, isDoubles, weather, terrain]);
   const damageBars2 = useMemo(() => renderDamageBars(2, p2, p1), [p1, p2, isDoubles, weather, terrain]);
 
   return (
-      <div className="w-full max-w-[2500px] mx-auto px-2 sm:px-4 lg:px-6 py-4 space-y-6">
+      <div className="w-full max-w-[2500px] mx-auto lg:px-0 xl:px-6 lg:py-4 space-y-3 lg:space-y-6">
+        <div className="lg:hidden sticky top-0 z-40 -mx-3 px-3 py-2 bg-slate-900/95 border-b border-slate-800 grid grid-cols-4 gap-1.5" role="tablist">
+          {([['a', 'A', p1.speciesId], ['b', 'B', p2.speciesId], ['field', 'Field', null], ['damage', 'Damage', null]] as const).map(([tab, label, speciesId]) => (
+            <button
+              key={tab}
+              role="tab"
+              aria-selected={mobileTab === tab}
+              onClick={() => setMobileTab(tab)}
+              className={`h-12 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${mobileTab === tab ? 'bg-blue-600 border-blue-400 text-white' : `bg-slate-800 border-slate-700 ${tab === 'a' ? 'text-blue-400' : tab === 'b' ? 'text-rose-400' : 'text-slate-300'}`}`}
+            >
+              {label}{speciesId && <img src={getSpriteUrl(speciesId)} alt={POKEDEX[speciesId]?.name} className="h-9 max-w-12 object-contain" onError={handleSpriteError} />}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-col 2xl:flex-row gap-4 xl:gap-8 w-full items-start justify-between">
           
-          <div className="w-full 2xl:w-[180px] shrink-0 flex 2xl:flex-col gap-4 2xl:sticky 2xl:top-4 h-fit 2xl:h-fit z-30">
-            <TeamPanel title="TEAM A" team={teamA} setTeam={setTeamA} onSelectPokemon={p => updateP(1, p)} currentPlayer={p1} side="left" />
-            <div className="2xl:hidden flex-1"><TeamPanel title="TEAM B" team={teamB} setTeam={setTeamB} onSelectPokemon={p => updateP(2, p)} currentPlayer={p2} side="right" /></div>
+          <div className={`w-full 2xl:w-[180px] shrink-0 flex 2xl:flex-col gap-4 2xl:sticky 2xl:top-4 h-fit 2xl:h-fit z-30 ${mobileTab === 'field' || mobileTab === 'damage' ? 'max-lg:hidden' : ''}`}>
+            <div className={`max-lg:flex-1 max-lg:min-w-0 ${onlyIn('a')}`}><TeamPanel title="TEAM A" team={teamA} setTeam={setTeamA} onSelectPokemon={p => updateP(1, p)} currentPlayer={p1} side="left" /></div>
+            <div className={`2xl:hidden flex-1 min-w-0 ${onlyIn('b')}`}><TeamPanel title="TEAM B" team={teamB} setTeam={setTeamB} onSelectPokemon={p => updateP(2, p)} currentPlayer={p2} side="right" /></div>
           </div>
           
-          <div className="flex-1 w-full max-w-[1280px] mx-auto space-y-6 px-4 sm:px-12 2xl:px-14">
-      <div className="w-full pb-4">
-        <div className="grid grid-cols-[1fr_180px_1fr] lg:grid-cols-[1fr_200px_1fr] gap-2 min-w-[850px] xl:min-w-0 w-full">
-        <div className="flex gap-3">
+          <div className="flex-1 w-full max-w-[1280px] mx-auto lg:space-y-6 xl:px-12 2xl:px-14">
+      <div className="w-full lg:pb-4">
+        <div className="lg:grid lg:grid-cols-[1fr_180px_1fr] xl:grid-cols-[1fr_200px_1fr] gap-2 w-full">
+        <div className={`flex gap-3 ${onlyIn('a')}`}>
           <div className="flex-1 min-w-0">{p1Col}</div>
         </div>
         
-        <div className="bg-slate-800/80 rounded-xl border border-slate-600 p-4 flex flex-col gap-4 shadow-lg h-full">
+        <div className={`bg-slate-800/80 rounded-xl border border-slate-600 p-4 flex flex-col gap-4 shadow-lg h-full ${onlyIn('field')}`}>
           <div className="text-center border-b border-slate-700 pb-2 flex justify-center items-center px-2"><h3 className="font-black text-slate-300 uppercase tracking-widest text-[10px] flex items-center gap-1"><Activity size={14}/> Field</h3></div>
           <div className="flex flex-col gap-2">
             <div className="flex justify-center items-center gap-1.5 bg-slate-900/80 p-1.5 rounded-xl border border-slate-700">
-              <button onClick={() => setWeather?.(weather === 'Sun' ? 'None' : 'Sun')} title="Sun" className={`p-1.5 rounded-lg transition-colors ${weather === 'Sun' ? 'bg-orange-500/20 text-orange-400' : 'text-slate-500 hover:bg-slate-700'}`}><Sun size={14} /></button>
-              <button onClick={() => setWeather?.(weather === 'Rain' ? 'None' : 'Rain')} title="Rain" className={`p-1.5 rounded-lg transition-colors ${weather === 'Rain' ? 'bg-blue-500/20 text-blue-400' : 'text-slate-500 hover:bg-slate-700'}`}><CloudRain size={14} /></button>
-              <button onClick={() => setWeather?.(weather === 'Sand' ? 'None' : 'Sand')} title="Sand" className={`p-1.5 rounded-lg transition-colors ${weather === 'Sand' ? 'bg-yellow-700/30 text-yellow-500' : 'text-slate-500 hover:bg-slate-700'}`}><CloudFog size={14} /></button>
-              <button onClick={() => setWeather?.(weather === 'Snow' ? 'None' : 'Snow')} title="Snow" className={`p-1.5 rounded-lg transition-colors ${weather === 'Snow' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-500 hover:bg-slate-700'}`}><Snowflake size={14} /></button>
+              <button onClick={() => setWeather?.(weather === 'Sun' ? 'None' : 'Sun')} title="Sun" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${weather === 'Sun' ? 'bg-orange-500/20 text-orange-400' : 'text-slate-500 hover:bg-slate-700'}`}><Sun size={14} /></button>
+              <button onClick={() => setWeather?.(weather === 'Rain' ? 'None' : 'Rain')} title="Rain" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${weather === 'Rain' ? 'bg-blue-500/20 text-blue-400' : 'text-slate-500 hover:bg-slate-700'}`}><CloudRain size={14} /></button>
+              <button onClick={() => setWeather?.(weather === 'Sand' ? 'None' : 'Sand')} title="Sand" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${weather === 'Sand' ? 'bg-yellow-700/30 text-yellow-500' : 'text-slate-500 hover:bg-slate-700'}`}><CloudFog size={14} /></button>
+              <button onClick={() => setWeather?.(weather === 'Snow' ? 'None' : 'Snow')} title="Snow" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${weather === 'Snow' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-500 hover:bg-slate-700'}`}><Snowflake size={14} /></button>
             </div>
             <div className="flex justify-center items-center gap-1.5 bg-slate-900/80 p-1.5 rounded-xl border border-slate-700">
-              <button onClick={() => setTerrain?.(terrain === 'Electric' ? 'None' : 'Electric')} title="Electric" className={`p-1.5 rounded-lg transition-colors ${terrain === 'Electric' ? 'bg-yellow-400/20 text-yellow-400' : 'text-slate-500 hover:bg-slate-700'}`}><Zap size={14} /></button>
-              <button onClick={() => setTerrain?.(terrain === 'Grassy' ? 'None' : 'Grassy')} title="Grassy" className={`p-1.5 rounded-lg transition-colors ${terrain === 'Grassy' ? 'bg-green-500/20 text-green-400' : 'text-slate-500 hover:bg-slate-700'}`}><Leaf size={14} /></button>
-              <button onClick={() => setTerrain?.(terrain === 'Psychic' ? 'None' : 'Psychic')} title="Psychic" className={`p-1.5 rounded-lg transition-colors ${terrain === 'Psychic' ? 'bg-pink-500/20 text-pink-400' : 'text-slate-500 hover:bg-slate-700'}`}><Eye size={14} /></button>
-              <button onClick={() => setTerrain?.(terrain === 'Misty' ? 'None' : 'Misty')} title="Misty" className={`p-1.5 rounded-lg transition-colors ${terrain === 'Misty' ? 'bg-fuchsia-400/20 text-fuchsia-300' : 'text-slate-500 hover:bg-slate-700'}`}><Cloud size={14} /></button>
+              <button onClick={() => setTerrain?.(terrain === 'Electric' ? 'None' : 'Electric')} title="Electric" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${terrain === 'Electric' ? 'bg-yellow-400/20 text-yellow-400' : 'text-slate-500 hover:bg-slate-700'}`}><Zap size={14} /></button>
+              <button onClick={() => setTerrain?.(terrain === 'Grassy' ? 'None' : 'Grassy')} title="Grassy" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${terrain === 'Grassy' ? 'bg-green-500/20 text-green-400' : 'text-slate-500 hover:bg-slate-700'}`}><Leaf size={14} /></button>
+              <button onClick={() => setTerrain?.(terrain === 'Psychic' ? 'None' : 'Psychic')} title="Psychic" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${terrain === 'Psychic' ? 'bg-pink-500/20 text-pink-400' : 'text-slate-500 hover:bg-slate-700'}`}><Eye size={14} /></button>
+              <button onClick={() => setTerrain?.(terrain === 'Misty' ? 'None' : 'Misty')} title="Misty" className={`p-3 lg:p-1.5 rounded-lg transition-colors ${terrain === 'Misty' ? 'bg-fuchsia-400/20 text-fuchsia-300' : 'text-slate-500 hover:bg-slate-700'}`}><Cloud size={14} /></button>
             </div>
           </div>
           <hr className="border-slate-700" />
@@ -849,16 +871,16 @@ export default function AdvancedMode({ weather, terrain, setWeather, setTerrain 
             </div>
           </div>
         </div>
-        <div className="flex gap-3">
+        <div className={`flex gap-3 ${onlyIn('b')}`}>
           <div className="flex-1 min-w-0">{p2Col}</div>
         </div>
       </div>
       </div>
 
 
-      <div className="bg-slate-900/50 p-6 rounded-xl border border-slate-700 shadow-inner">
-        <h3 className="text-center font-black text-slate-500 uppercase tracking-widest mb-6 text-xs">Damage Exchange</h3>
-        <div className="grid grid-cols-1 landscape:grid-cols-2 md:grid-cols-2 gap-2 md:gap-4">
+      <div className={`bg-slate-900/50 p-3 lg:p-6 rounded-xl border border-slate-700 shadow-inner ${onlyIn('damage')}`}>
+        <h3 className="text-center font-black text-slate-500 uppercase tracking-widest mb-3 lg:mb-6 text-xs">Damage Exchange</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2"><h4 className="text-sm font-bold text-blue-400 flex items-center gap-2"><Swords size={14}/> Pokemon A attacks B</h4>{damageBars}</div>
           <div className="space-y-2"><h4 className="text-sm font-bold text-rose-400 flex items-center gap-2"><Swords size={14}/> Pokemon B attacks A</h4>{damageBars2}</div>
         </div>

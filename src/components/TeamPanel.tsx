@@ -155,24 +155,25 @@ export function TeamPanel({
   };
 
   return (
-    <div className="w-full h-fit sm:w-[180px] shrink-0 bg-slate-900 border border-slate-700 rounded-xl shadow-lg flex flex-col">
+    <div className="w-full h-fit lg:w-[180px] shrink-0 bg-slate-900 border border-slate-700 rounded-xl shadow-lg flex flex-col">
       <div className="bg-slate-800 p-2.5 border-b border-slate-700 flex flex-col gap-2.5 relative rounded-t-xl">
         <h3 className="font-black text-center text-slate-300 tracking-widest text-xs pt-0.5">{title}</h3>
         
-        <div className="flex gap-1">
-          <button onClick={() => setIsImportOpen(true)} className="flex-1 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-400 border border-indigo-500/50 rounded flex items-center justify-center gap-1 text-[9px] font-black transition-colors" title="Import Showdown Team">
+        <div className="flex lg:flex-col gap-1 lg:gap-2.5">
+        <div className="flex gap-1 flex-1">
+          <button onClick={() => setIsImportOpen(true)} className="flex-1 py-2.5 lg:py-1.5 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-400 border border-indigo-500/50 rounded flex items-center justify-center gap-1 text-[9px] font-black transition-colors" title="Import Showdown Team">
             <Download size={10} /> IMPORT
           </button>
-          <button onClick={() => setIsExportOpen(true)} className="flex-1 py-1.5 bg-fuchsia-600/20 hover:bg-fuchsia-600/40 text-fuchsia-400 border border-fuchsia-500/50 rounded flex items-center justify-center gap-1 text-[9px] font-black transition-colors" title="Export Showdown Team">
+          <button onClick={() => setIsExportOpen(true)} className="flex-1 py-2.5 lg:py-1.5 bg-fuchsia-600/20 hover:bg-fuchsia-600/40 text-fuchsia-400 border border-fuchsia-500/50 rounded flex items-center justify-center gap-1 text-[9px] font-black transition-colors" title="Export Showdown Team">
             <Upload size={10} /> EXPORT
           </button>
         </div>
 
-        <div className="flex gap-1">
+        <div className="flex gap-1 flex-1">
           <div className="relative flex-1" ref={loadRef}>
             <button 
               onClick={() => setIsLoadOpen(!isLoadOpen)}
-              className="w-full py-1.5 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/50 rounded flex items-center justify-center text-[10px] font-bold transition-colors"
+              className="w-full py-2.5 lg:py-1.5 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/50 rounded flex items-center justify-center text-[10px] font-bold transition-colors"
             >
               LOAD
             </button>
@@ -188,7 +189,7 @@ export function TeamPanel({
                         {t.name}
                         <span className="text-[9px] text-slate-400 ml-1">({t.members.length})</span>
                       </div>
-                      <button onClick={(e) => { e.stopPropagation(); setSavedTeams(savedTeams.filter(st => st.id !== t.id)); }} className="text-slate-500 hover:text-rose-500 p-1 opacity-0 group-hover:opacity-100">
+                      <button onClick={(e) => { e.stopPropagation(); setSavedTeams(savedTeams.filter(st => st.id !== t.id)); }} className="text-slate-500 hover:text-rose-500 p-1 pointer-coarse:p-2.5 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -200,10 +201,11 @@ export function TeamPanel({
           
           <button 
             onClick={() => setIsSaveOpen(true)}
-            className="flex-1 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/50 rounded flex items-center justify-center text-[10px] font-bold transition-colors"
+            className="flex-1 py-2.5 lg:py-1.5 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/50 rounded flex items-center justify-center text-[10px] font-bold transition-colors"
           >
             SAVE
           </button>
+        </div>
         </div>
       </div>
 
@@ -213,9 +215,9 @@ export function TeamPanel({
           const showsUpdate = isSlotActive && isModified(member, currentPlayer);
 
           return (
-            <div key={idx} className="relative w-[30%] sm:w-[48%] 2xl:w-full">
+            <div key={idx} className="relative w-[31%] lg:w-[48%] 2xl:w-full">
               <div 
-                className={`bg-slate-800 border ${isSlotActive ? 'border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]' : 'border-slate-600'} rounded-lg p-2 cursor-pointer hover:border-blue-400 transition-all group flex items-center justify-center h-20 w-full relative overflow-hidden`}
+                className={`bg-slate-800 border ${isSlotActive ? 'border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]' : 'border-slate-600'} rounded-lg p-2 cursor-pointer hover:border-blue-400 transition-all group flex items-center justify-center h-16 lg:h-20 w-full relative overflow-hidden`}
                 onClick={() => { setActiveIdx(idx); onSelectPokemon(member); }}
               >
                 <img src={getSpriteUrl(member.speciesId)} alt="" className="max-h-full max-w-full object-contain" onError={(e) => (e.currentTarget.src = 'https://play.pokemonshowdown.com/sprites/0.png')} />
@@ -223,7 +225,7 @@ export function TeamPanel({
                 {!showsUpdate && (
                   <button 
                     onClick={(e) => { e.stopPropagation(); handleRemove(idx); }}
-                    className="absolute top-1 right-1 text-slate-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 bg-slate-900 rounded-full p-1 shadow-md z-10"
+                    className="absolute top-1 right-1 text-slate-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 bg-slate-900 rounded-full p-1 pointer-coarse:p-2.5 shadow-md z-10"
                   >
                     <Trash2 size={10} />
                   </button>
@@ -245,7 +247,7 @@ export function TeamPanel({
         {team.length < 6 && (
           <button 
             onClick={handleAddCurrent}
-            className="bg-slate-800/50 border border-dashed border-slate-600 rounded-lg flex flex-col items-center justify-center text-slate-500 hover:text-emerald-400 hover:border-emerald-500 transition-colors h-20 w-[30%] sm:w-[48%] 2xl:w-full"
+            className="bg-slate-800/50 border border-dashed border-slate-600 rounded-lg flex flex-col items-center justify-center text-slate-500 hover:text-emerald-400 hover:border-emerald-500 transition-colors h-16 lg:h-20 w-[31%] lg:w-[48%] 2xl:w-full"
           >
             <Plus size={20} />
             <span className="text-[9px] font-bold mt-1">ADD CURRENT</span>
