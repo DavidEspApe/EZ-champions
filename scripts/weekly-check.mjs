@@ -26,6 +26,17 @@ const attempt = async command => {
     return { ok: false, output: `${error.stdout ?? ''}${error.stderr ?? ''}`.trim() || error.message };
   }
 };
+const download = async (repo, target) => {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await run(`git clone --quiet --depth 1 https://github.com/smogon/${repo} "${target}"`, work);
+    } catch (error) {
+      if (tries === 3) throw error;
+      rmSync(target, { recursive: true, force: true });
+      await new Promise(done => setTimeout(done, 10000 * tries));
+    }
+  }
+};
 const snapshot = () => {
   const { source, ...data } = JSON.parse(readFileSync(join(web, 'src/data/champions.json'), 'utf8'));
   const engine = readdirSync(join(web, 'vendor')).filter(file => file.startsWith('smogon-calc-')).sort()
@@ -48,8 +59,8 @@ try {
   await run(`git worktree add --detach "${web}" HEAD`, ROOT);
   await Promise.all([
     run('npm ci --no-audit --no-fund'),
-    run(`git clone --quiet --depth 1 https://github.com/smogon/pokemon-showdown "${showdown}"`, work),
-    run(`git clone --quiet --depth 1 https://github.com/smogon/damage-calc "${calc}"`, work),
+    download('pokemon-showdown', showdown),
+    download('damage-calc', calc),
   ]);
   const before = snapshot();
   const summary = await run(`npm run -s update-data -- --showdown "${showdown}" --calc "${calc}"`);
