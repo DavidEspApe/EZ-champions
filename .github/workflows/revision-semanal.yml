@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '0 9 * * 1' # lunes, 11:00 en verano y 10:00 en invierno en España
   workflow_dispatch:
+  push: # al cambiar este archivo se prueba la revisión y el aviso
+    branches: [main]
+    paths: [.github/workflows/revision-semanal.yml]
 
 permissions:
   contents: write
@@ -54,6 +57,12 @@ jobs:
           gh pr list --state open --json number,headRefName \
             --jq ".[] | select((.headRefName | startswith(\"datos-\")) and .headRefName != \"$BRANCH\") | .number" |
             while read -r old; do gh pr close "$old" --delete-branch --comment "Sustituida por $url"; done
+
+      - name: Aviso de prueba
+        if: github.event_name == 'push'
+        run: |
+          gh issue create --assignee "$GITHUB_REPOSITORY_OWNER" --title "Prueba: la revisión semanal funciona" \
+            --body "@$GITHUB_REPOSITORY_OWNER Si te ha llegado este aviso al móvil, todo está listo. Puedes cerrarlo."
 
       - name: Avisar del fallo
         if: failure()
